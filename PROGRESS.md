@@ -13,7 +13,9 @@
 - [x] テスト: Vitest 23件（logic 21件 + App スモーク 2件）全パス
 - [x] ビルド: `npm run build` 成功
 - [x] GitHub Actions: CI（test + build）/ Deploy to GitHub Pages ワークフローを配置
-- [ ] GitHub Pages 有効化後にデプロイ再実行（親エージェント側で実施予定）
+- [x] GitHub へ push 済み（初期コミット: README、続いて本体コミット `91ffcba`）
+- [x] CI: **success** を確認
+- [ ] Deploy: build は成功するが `configure-pages` で失敗中（GitHub Pages 未有効化のため。Pages 有効化後に再実行が必要）
 
 ## メモ
 
