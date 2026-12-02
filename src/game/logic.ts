@@ -1,0 +1,164 @@
+// ゲームの純粋ロジック（テスト対象）
+// Canvas や DOM に依存しない計算だけをここに集める。
+
+export const WORLD = {
+  width: 480,
+  height: 640,
+} as const
+
+export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'mini' | 'boss'
+export type PowerUpKind = 'power' | 'shield'
+
+/** 円同士の当たり判定 */
+export function circlesCollide(
+  ax: number,
+  ay: number,
+  ar: number,
+  bx: number,
+  by: number,
+  br: number,
+): boolean {
+  const dx = ax - bx
+  const dy = ay - by
+  const r = ar + br
+  return dx * dx + dy * dy <= r * r
+}
+
+/** 敵を倒したときのスコア */
+export function scoreFor(kind: EnemyKind): number {
+  switch (kind) {
+    case 'drone':
+      return 100
+    case 'weaver':
+      return 150
+    case 'shooter':
+      return 250
+    case 'splitter':
+      return 200
+    case 'mini':
+      return 50
+    case 'boss':
+      return 3000
+  }
+}
+
+/** 難易度スケール。経過秒数に応じて 1.0 からゆるやかに上昇する */
+export function difficultyScale(elapsedSec: number): number {
+  return 1 + Math.min(elapsedSec / 60, 4) * 0.35
+}
+
+/** 敵の最大HP（ボス以外） */
+export function enemyMaxHp(kind: EnemyKind, elapsedSec: number): number {
+  const base = (() => {
+    switch (kind) {
+      case 'drone':
+        return 1
+      case 'weaver':
+        return 2
+      case 'shooter':
+        return 5
+      case 'splitter':
+        return 4
+      case 'mini':
+        return 1
+      case 'boss':
+        return 1 // ボスは bossMaxHp を使う
+    }
+  })()
+  if (kind === 'drone' || kind === 'mini') return base
+  return Math.round(base * (1 + Math.min(elapsedSec / 120, 2) * 0.25))
+}
+
+/** ボス（本番障害）の最大HP。出現回数と経過時間で増える */
+export function bossMaxHp(bossIndex: number, elapsedSec: number): number {
+  return Math.round(120 * Math.pow(1.6, bossIndex) + elapsedSec * 0.5)
+}
+
+/** 敵の出現間隔（ミリ秒）。時間とともに短くなるが下限がある */
+export function spawnIntervalMs(elapsedSec: number): number {
+  const start = 880
+  const floor = 300
+  const t = Math.min(elapsedSec / 150, 1)
+  return Math.round(start + (floor - start) * t)
+}
+
+/**
+ * 出現する敵タイプを決める。roll は 0..1 の乱数。
+ * 序盤は drone 中心、時間が経つと多彩になる。boss と mini はここでは返さない。
+ */
+export function pickEnemyKind(roll: number, elapsedSec: number): Exclude<EnemyKind, 'boss' | 'mini'> {
+  const weaverW = elapsedSec < 10 ? 0 : 0.28
+  const shooterW = elapsedSec < 35 ? 0 : 0.18
+  const splitterW = elapsedSec < 55 ? 0 : 0.16
+  const droneW = Math.max(1 - weaverW - shooterW - splitterW, 0.2)
+  const total = droneW + weaverW + shooterW + splitterW
+  let r = roll * total
+  if ((r -= droneW) < 0) return 'drone'
+  if ((r -= weaverW) < 0) return 'weaver'
+  if ((r -= shooterW) < 0) return 'shooter'
+  return 'splitter'
+}
+
+/** パワーアップのドロップ判定。roll は 0..1 の乱数 */
+export function rollPowerUp(roll: number, kind: EnemyKind): PowerUpKind | null {
+  if (kind === 'boss') return 'power' // ボスは確定ドロップ
+  if (roll < 0.045) return 'shield'
+  if (roll < 0.13) return 'power'
+  return null
+}
+
+/** ショットレベルごとの弾の発射パターン（角度オフセット[deg]と横ずれ） */
+export interface BulletSpawn {
+  dx: number
+  angleDeg: number
+}
+
+export function bulletPattern(level: number): BulletSpawn[] {
+  const lv = Math.max(1, Math.min(level, 5))
+  switch (lv) {
+    case 1:
+      return [{ dx: 0, angleDeg: 0 }]
+    case 2:
+      return [
+        { dx: -6, angleDeg: 0 },
+        { dx: 6, angleDeg: 0 },
+      ]
+    case 3:
+      return [
+        { dx: -9, angleDeg: -6 },
+        { dx: 0, angleDeg: 0 },
+        { dx: 9, angleDeg: 6 },
+      ]
+    case 4:
+      return [
+        { dx: -12, angleDeg: -10 },
+        { dx: -4, angleDeg: -3 },
+        { dx: 4, angleDeg: 3 },
+        { dx: 12, angleDeg: 10 },
+      ]
+    default:
+      return [
+        { dx: -14, angleDeg: -14 },
+        { dx: -7, angleDeg: -6 },
+        { dx: 0, angleDeg: 0 },
+        { dx: 7, angleDeg: 6 },
+        { dx: 14, angleDeg: 14 },
+      ]
+  }
+}
+
+/** ショットレベルごとの連射間隔（ミリ秒）。レベルが上がると速くなる */
+export function fireIntervalMs(level: number): number {
+  const lv = Math.max(1, Math.min(level, 5))
+  return 150 - (lv - 1) * 12
+}
+
+/** ウェーブ番号（30秒ごとに +1） */
+export function waveFor(elapsedSec: number): number {
+  return Math.floor(elapsedSec / 30) + 1
+}
+
+/** ボスが出現すべきかどうか。前回ボス撃破（または開始）からの経過で判定する */
+export function shouldSpawnBoss(secSinceLastBoss: number, bossActive: boolean): boolean {
+  return !bossActive && secSinceLastBoss >= 45
+}

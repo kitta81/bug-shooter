@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import {
+  bossMaxHp,
+  bulletPattern,
+  circlesCollide,
+  difficultyScale,
+  enemyMaxHp,
+  fireIntervalMs,
+  pickEnemyKind,
+  rollPowerUp,
+  scoreFor,
+  shouldSpawnBoss,
+  spawnIntervalMs,
+  waveFor,
+} from './logic'
+
+describe('circlesCollide（当たり判定）', () => {
+  it('重なっていれば true', () => {
+    expect(circlesCollide(0, 0, 10, 5, 0, 10)).toBe(true)
+  })
+  it('ちょうど接していれば true', () => {
+    expect(circlesCollide(0, 0, 10, 20, 0, 10)).toBe(true)
+  })
+  it('離れていれば false', () => {
+    expect(circlesCollide(0, 0, 10, 21, 0, 10)).toBe(false)
+    expect(circlesCollide(100, 100, 5, 0, 0, 5)).toBe(false)
+  })
+})
+
+describe('scoreFor（スコア計算）', () => {
+  it('敵タイプごとのスコアを返す', () => {
+    expect(scoreFor('drone')).toBe(100)
+    expect(scoreFor('weaver')).toBe(150)
+    expect(scoreFor('shooter')).toBe(250)
+    expect(scoreFor('splitter')).toBe(200)
+    expect(scoreFor('mini')).toBe(50)
+    expect(scoreFor('boss')).toBe(3000)
+  })
+})
+
+describe('difficultyScale / spawnIntervalMs（難易度曲線）', () => {
+  it('開始時は 1.0', () => {
+    expect(difficultyScale(0)).toBe(1)
+  })
+  it('時間経過で単調に上昇する', () => {
+    expect(difficultyScale(60)).toBeGreaterThan(difficultyScale(0))
+    expect(difficultyScale(180)).toBeGreaterThan(difficultyScale(60))
+  })
+  it('出現間隔は時間とともに短くなり、下限 300ms で止まる', () => {
+    expect(spawnIntervalMs(0)).toBe(880)
+    expect(spawnIntervalMs(75)).toBeLessThan(spawnIntervalMs(0))
+    expect(spawnIntervalMs(150)).toBe(300)
+    expect(spawnIntervalMs(9999)).toBe(300)
+  })
+})
+
+describe('enemyMaxHp / bossMaxHp', () => {
+  it('drone と mini は常に 1', () => {
+    expect(enemyMaxHp('drone', 0)).toBe(1)
+    expect(enemyMaxHp('drone', 600)).toBe(1)
+    expect(enemyMaxHp('mini', 600)).toBe(1)
+  })
+  it('shooter は時間経過で硬くなる', () => {
+    expect(enemyMaxHp('shooter', 0)).toBe(5)
+    expect(enemyMaxHp('shooter', 240)).toBeGreaterThan(5)
+  })
+  it('ボスHPは出現回数ごとに増える', () => {
+    expect(bossMaxHp(1, 60)).toBeGreaterThan(bossMaxHp(0, 60))
+    expect(bossMaxHp(2, 60)).toBeGreaterThan(bossMaxHp(1, 60))
+  })
+})
+
+describe('pickEnemyKind（スポーン抽選）', () => {
+  it('序盤は drone しか出ない', () => {
+    expect(pickEnemyKind(0, 0)).toBe('drone')
+    expect(pickEnemyKind(0.99, 0)).toBe('drone')
+    expect(pickEnemyKind(0.99, 5)).toBe('drone')
+  })
+  it('時間が経つと roll に応じて多彩になる', () => {
+    expect(pickEnemyKind(0, 120)).toBe('drone')
+    expect(pickEnemyKind(0.99, 120)).toBe('splitter')
+    const kinds = new Set([0.1, 0.45, 0.65, 0.8, 0.95].map((r) => pickEnemyKind(r, 120)))
+    expect(kinds.has('weaver')).toBe(true)
+    expect(kinds.has('shooter')).toBe(true)
+  })
+  it('boss と mini は返さない', () => {
+    for (let r = 0; r < 1; r += 0.05) {
+      const kind = pickEnemyKind(r, 300)
+      expect(kind).not.toBe('boss')
+      expect(kind).not.toBe('mini')
+    }
+  })
+})
+
+describe('rollPowerUp（ドロップ抽選）', () => {
+  it('ボスは power を確定ドロップ', () => {
+    expect(rollPowerUp(0.99, 'boss')).toBe('power')
+  })
+  it('低確率で shield / power が落ちる', () => {
+    expect(rollPowerUp(0.01, 'drone')).toBe('shield')
+    expect(rollPowerUp(0.1, 'drone')).toBe('power')
+    expect(rollPowerUp(0.5, 'drone')).toBeNull()
+  })
+})
+
+describe('bulletPattern / fireIntervalMs（ショット）', () => {
+  it('レベルに応じて弾数が増える', () => {
+    expect(bulletPattern(1)).toHaveLength(1)
+    expect(bulletPattern(2)).toHaveLength(2)
+    expect(bulletPattern(3)).toHaveLength(3)
+    expect(bulletPattern(4)).toHaveLength(4)
+    expect(bulletPattern(5)).toHaveLength(5)
+  })
+  it('レベルは 1..5 にクランプされる', () => {
+    expect(bulletPattern(0)).toHaveLength(1)
+    expect(bulletPattern(99)).toHaveLength(5)
+  })
+  it('最高レベルは真ん中の弾がまっすぐ飛ぶ', () => {
+    const center = bulletPattern(5)[2]
+    expect(center.angleDeg).toBe(0)
+    expect(center.dx).toBe(0)
+  })
+  it('レベルが上がると連射間隔が短くなる', () => {
+    expect(fireIntervalMs(1)).toBeGreaterThan(fireIntervalMs(5))
+    expect(fireIntervalMs(99)).toBe(fireIntervalMs(5))
+  })
+})
+
+describe('waveFor / shouldSpawnBoss', () => {
+  it('ウェーブは30秒ごとに増える', () => {
+    expect(waveFor(0)).toBe(1)
+    expect(waveFor(29)).toBe(1)
+    expect(waveFor(30)).toBe(2)
+    expect(waveFor(95)).toBe(4)
+  })
+  it('ボスは45秒経過かつ不在のときだけ出現する', () => {
+    expect(shouldSpawnBoss(44, false)).toBe(false)
+    expect(shouldSpawnBoss(45, false)).toBe(true)
+    expect(shouldSpawnBoss(120, true)).toBe(false)
+  })
+})
