@@ -6,7 +6,7 @@ export const WORLD = {
   height: 640,
 } as const
 
-export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'mini' | 'boss'
+export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'dasher' | 'mini' | 'boss'
 export type PowerUpKind = 'power' | 'shield'
 
 /** 円同士の当たり判定 */
@@ -35,6 +35,8 @@ export function scoreFor(kind: EnemyKind): number {
       return 250
     case 'splitter':
       return 200
+    case 'dasher':
+      return 200
     case 'mini':
       return 50
     case 'boss':
@@ -59,6 +61,8 @@ export function enemyMaxHp(kind: EnemyKind, elapsedSec: number): number {
         return 5
       case 'splitter':
         return 4
+      case 'dasher':
+        return 2
       case 'mini':
         return 1
       case 'boss':
@@ -90,13 +94,15 @@ export function pickEnemyKind(roll: number, elapsedSec: number): Exclude<EnemyKi
   const weaverW = elapsedSec < 10 ? 0 : 0.28
   const shooterW = elapsedSec < 35 ? 0 : 0.18
   const splitterW = elapsedSec < 55 ? 0 : 0.16
-  const droneW = Math.max(1 - weaverW - shooterW - splitterW, 0.2)
-  const total = droneW + weaverW + shooterW + splitterW
+  const dasherW = elapsedSec < 25 ? 0 : 0.14
+  const droneW = Math.max(1 - weaverW - shooterW - splitterW - dasherW, 0.2)
+  const total = droneW + weaverW + shooterW + splitterW + dasherW
   let r = roll * total
   if ((r -= droneW) < 0) return 'drone'
   if ((r -= weaverW) < 0) return 'weaver'
   if ((r -= shooterW) < 0) return 'shooter'
-  return 'splitter'
+  if ((r -= splitterW) < 0) return 'splitter'
+  return 'dasher'
 }
 
 /** パワーアップのドロップ判定。roll は 0..1 の乱数 */
@@ -161,4 +167,30 @@ export function waveFor(elapsedSec: number): number {
 /** ボスが出現すべきかどうか。前回ボス撃破（または開始）からの経過で判定する */
 export function shouldSpawnBoss(secSinceLastBoss: number, bossActive: boolean): boolean {
   return !bossActive && secSinceLastBoss >= 45
+}
+
+/** ダッシャーが自機をロックオンしてから突進するまでの時間（秒） */
+export const DASHER_LOCK_TIME = 0.9
+
+/** ダッシャーの突進速度 */
+export const DASHER_DASH_SPEED = 380
+
+/**
+ * ダッシャーの突進速度ベクトルを返す。自機の位置へ向かうが、
+ * 自機が上にいる場合でも下向き成分を保ち、画面外へ逃げないようにする。
+ */
+export function dasherDashVelocity(
+  px: number,
+  py: number,
+  ex: number,
+  ey: number,
+  speed: number = DASHER_DASH_SPEED,
+): { vx: number; vy: number } {
+  const dx = px - ex
+  const dy = py - ey
+  const len = Math.hypot(dx, dy)
+  if (len === 0) return { vx: 0, vy: speed }
+  const vx = (dx / len) * speed
+  const vy = Math.max((dy / len) * speed, 0.25 * speed)
+  return { vx, vy }
 }
