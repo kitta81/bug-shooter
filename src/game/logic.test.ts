@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DASHER_DASH_SPEED,
+  DASHER_LOCK_TIME,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
+  dasherDashVelocity,
   difficultyScale,
   enemyMaxHp,
   fireIntervalMs,
@@ -33,6 +36,7 @@ describe('scoreFor（スコア計算）', () => {
     expect(scoreFor('weaver')).toBe(150)
     expect(scoreFor('shooter')).toBe(250)
     expect(scoreFor('splitter')).toBe(200)
+    expect(scoreFor('dasher')).toBe(200)
     expect(scoreFor('mini')).toBe(50)
     expect(scoreFor('boss')).toBe(3000)
   })
@@ -64,6 +68,10 @@ describe('enemyMaxHp / bossMaxHp', () => {
     expect(enemyMaxHp('shooter', 0)).toBe(5)
     expect(enemyMaxHp('shooter', 240)).toBeGreaterThan(5)
   })
+  it('dasher は初期HP 2 で時間経過で硬くなる', () => {
+    expect(enemyMaxHp('dasher', 0)).toBe(2)
+    expect(enemyMaxHp('dasher', 240)).toBeGreaterThan(2)
+  })
   it('ボスHPは出現回数ごとに増える', () => {
     expect(bossMaxHp(1, 60)).toBeGreaterThan(bossMaxHp(0, 60))
     expect(bossMaxHp(2, 60)).toBeGreaterThan(bossMaxHp(1, 60))
@@ -78,10 +86,18 @@ describe('pickEnemyKind（スポーン抽選）', () => {
   })
   it('時間が経つと roll に応じて多彩になる', () => {
     expect(pickEnemyKind(0, 120)).toBe('drone')
-    expect(pickEnemyKind(0.99, 120)).toBe('splitter')
+    expect(pickEnemyKind(0.8, 120)).toBe('splitter')
+    expect(pickEnemyKind(0.99, 120)).toBe('dasher')
     const kinds = new Set([0.1, 0.45, 0.65, 0.8, 0.95].map((r) => pickEnemyKind(r, 120)))
     expect(kinds.has('weaver')).toBe(true)
     expect(kinds.has('shooter')).toBe(true)
+    expect(kinds.has('dasher')).toBe(true)
+  })
+  it('dasher は 25 秒経過するまで出ない', () => {
+    for (let r = 0; r < 1; r += 0.05) {
+      expect(pickEnemyKind(r, 24)).not.toBe('dasher')
+    }
+    expect(pickEnemyKind(0.99, 25)).toBe('dasher')
   })
   it('boss と mini は返さない', () => {
     for (let r = 0; r < 1; r += 0.05) {
@@ -123,6 +139,33 @@ describe('bulletPattern / fireIntervalMs（ショット）', () => {
   it('レベルが上がると連射間隔が短くなる', () => {
     expect(fireIntervalMs(1)).toBeGreaterThan(fireIntervalMs(5))
     expect(fireIntervalMs(99)).toBe(fireIntervalMs(5))
+  })
+})
+
+describe('dasherDashVelocity（ダッシャーの突進速度）', () => {
+  it('ロックオン時間は 0.9 秒、突進速度は 380', () => {
+    expect(DASHER_LOCK_TIME).toBe(0.9)
+    expect(DASHER_DASH_SPEED).toBe(380)
+  })
+  it('自機が下にいればその方向へ突進する（速さは維持）', () => {
+    const v = dasherDashVelocity(300, 400, 240, 100)
+    expect(v.vx).toBeGreaterThan(0)
+    expect(v.vy).toBeGreaterThan(0)
+    expect(Math.hypot(v.vx, v.vy)).toBeCloseTo(DASHER_DASH_SPEED, 6)
+  })
+  it('自機が左下にいれば左下へ突進する', () => {
+    const v = dasherDashVelocity(100, 400, 240, 100)
+    expect(v.vx).toBeLessThan(0)
+    expect(v.vy).toBeGreaterThan(0)
+  })
+  it('自機が上にいても下向き成分を保って突進する', () => {
+    const v = dasherDashVelocity(240, 50, 240, 100)
+    expect(v.vy).toBeGreaterThanOrEqual(0.25 * DASHER_DASH_SPEED)
+  })
+  it('自機が上にいても下向き成分を保ち、かつ突進速度（速さ）を維持する', () => {
+    const v = dasherDashVelocity(240, 50, 240, 100)
+    expect(v.vy).toBeGreaterThanOrEqual(0.25 * DASHER_DASH_SPEED)
+    expect(Math.hypot(v.vx, v.vy)).toBeCloseTo(DASHER_DASH_SPEED, 6)
   })
 })
 

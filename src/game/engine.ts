@@ -1,9 +1,12 @@
 import { SoundEngine } from './audio'
 import {
   WORLD,
+  DASHER_DASH_SPEED,
+  DASHER_LOCK_TIME,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
+  dasherDashVelocity,
   difficultyScale,
   enemyMaxHp,
   fireIntervalMs,
@@ -112,6 +115,7 @@ const ENEMY_RADIUS: Record<EnemyKind, number> = {
   weaver: 14,
   shooter: 16,
   splitter: 19,
+  dasher: 13,
   mini: 8,
   boss: 54,
 }
@@ -121,6 +125,7 @@ const ENEMY_COLORS: Record<EnemyKind, string> = {
   weaver: '#bc8cff',
   shooter: '#f0883e',
   splitter: '#39c5cf',
+  dasher: '#ff7eb6',
   mini: '#7ee787',
   boss: '#f85149',
 }
@@ -526,6 +531,23 @@ export class Game {
           e.y += 68 * diff * dt
           e.x = e.baseX + Math.sin(e.t * 1.6 + e.phase) * 22
           break
+        case 'dasher': {
+          if (e.t < DASHER_LOCK_TIME) {
+            // ロックオン中はゆっくり降下
+            e.y += 95 * diff * dt
+          } else if (e.fireT > 0) {
+            // 自機の位置へ突進方向を固定（fireT を突進済みフラグとして使う）
+            const v = dasherDashVelocity(this.px, this.py, e.x, e.y, DASHER_DASH_SPEED)
+            e.vx = v.vx
+            e.vy = v.vy
+            e.fireT = 0
+            e.flash = 0.12
+          } else {
+            e.x += e.vx * dt
+            e.y += e.vy * dt
+          }
+          break
+        }
         case 'shooter': {
           if (e.t < 1.6) {
             e.y += 120 * dt
@@ -1022,6 +1044,17 @@ export class Game {
       ctx.beginPath()
       ctx.moveTo(-e.r * 0.85, 0)
       ctx.lineTo(e.r * 0.85, 0)
+      ctx.stroke()
+    }
+    if (e.kind === 'dasher') {
+      // レーシングストライプ
+      ctx.strokeStyle = 'rgba(240,246,252,0.85)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(-e.r * 0.4, -e.r * 0.85)
+      ctx.lineTo(-e.r * 0.4, e.r * 0.85)
+      ctx.moveTo(e.r * 0.4, -e.r * 0.85)
+      ctx.lineTo(e.r * 0.4, e.r * 0.85)
       ctx.stroke()
     }
     // 頭
