@@ -162,6 +162,11 @@ describe('dasherDashVelocity（ダッシャーの突進速度）', () => {
     const v = dasherDashVelocity(240, 50, 240, 100)
     expect(v.vy).toBeGreaterThanOrEqual(0.25 * DASHER_DASH_SPEED)
   })
+  it('自機が上にいても下向き成分を保ち、かつ突進速度（速さ）を維持する', () => {
+    const v = dasherDashVelocity(240, 50, 240, 100)
+    expect(v.vy).toBeGreaterThanOrEqual(0.25 * DASHER_DASH_SPEED)
+    expect(Math.hypot(v.vx, v.vy)).toBeCloseTo(DASHER_DASH_SPEED, 6)
+  })
 })
 
 describe('waveFor / shouldSpawnBoss', () => {

@@ -178,6 +178,8 @@ export const DASHER_DASH_SPEED = 380
 /**
  * ダッシャーの突進速度ベクトルを返す。自機の位置へ向かうが、
  * 自機が上にいる場合でも下向き成分を保ち、画面外へ逃げないようにする。
+ * 単位ベクトルの段階で y 成分を制限し、その後再正規化することで
+ * 突進の速さを常に一定（speed）に保つ。
  */
 export function dasherDashVelocity(
   px: number,
@@ -190,7 +192,11 @@ export function dasherDashVelocity(
   const dy = py - ey
   const len = Math.hypot(dx, dy)
   if (len === 0) return { vx: 0, vy: speed }
-  const vx = (dx / len) * speed
-  const vy = Math.max((dy / len) * speed, 0.25 * speed)
-  return { vx, vy }
+  const ndx = dx / len
+  const ndy = Math.max(dy / len, 0.25)
+  const nlen = Math.hypot(ndx, ndy)
+  return {
+    vx: (ndx / nlen) * speed,
+    vy: (ndy / nlen) * speed,
+  }
 }
