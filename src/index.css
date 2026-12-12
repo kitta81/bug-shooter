@@ -151,6 +151,15 @@ body {
   padding: 2px 8px;
 }
 
+.rapid-badge {
+  font-size: 11px;
+  color: #ff7b72;
+  border: 1px solid rgba(255, 123, 114, 0.55);
+  background: rgba(255, 123, 114, 0.12);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .boss-bar-wrap {
   margin-top: 4px;
 }
