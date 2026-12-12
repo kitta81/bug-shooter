@@ -4,6 +4,7 @@ import {
   DASHER_LOCK_TIME,
   RAPID_DURATION_MS,
   RAPID_INTERVAL_FACTOR,
+  addScoreToRanking,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
@@ -12,6 +13,7 @@ import {
   effectiveFireIntervalMs,
   enemyMaxHp,
   fireIntervalMs,
+  parseRanking,
   pickEnemyKind,
   rollPowerUp,
   scoreFor,
@@ -208,5 +210,53 @@ describe('waveFor / shouldSpawnBoss', () => {
     expect(shouldSpawnBoss(44, false)).toBe(false)
     expect(shouldSpawnBoss(45, false)).toBe(true)
     expect(shouldSpawnBoss(120, true)).toBe(false)
+  })
+})
+
+describe('addScoreToRanking（ハイスコア上位5件）', () => {
+  it('空のランキングにスコアを入れると1位になる', () => {
+    expect(addScoreToRanking([], 100)).toEqual({ ranking: [100], rank: 1 })
+  })
+  it('0点と負のスコアはランキングに入らない', () => {
+    expect(addScoreToRanking([300, 100], 0)).toEqual({ ranking: [300, 100], rank: 0 })
+    expect(addScoreToRanking([300, 100], -50)).toEqual({ ranking: [300, 100], rank: 0 })
+  })
+  it('降順に並び、順位を返す', () => {
+    expect(addScoreToRanking([300, 100], 200)).toEqual({ ranking: [300, 200, 100], rank: 2 })
+    expect(addScoreToRanking([300, 100], 500)).toEqual({ ranking: [500, 300, 100], rank: 1 })
+  })
+  it('同点は既存の後に入る', () => {
+    expect(addScoreToRanking([200], 200)).toEqual({ ranking: [200, 200], rank: 2 })
+  })
+  it('5件を超えたら6件目は落ちる', () => {
+    const full = [500, 400, 300, 200, 100]
+    expect(addScoreToRanking(full, 50)).toEqual({ ranking: full, rank: 0 })
+    expect(addScoreToRanking(full, 600)).toEqual({ ranking: [600, 500, 400, 300, 200], rank: 1 })
+    expect(addScoreToRanking(full, 250)).toEqual({ ranking: [500, 400, 300, 250, 200], rank: 4 })
+  })
+  it('元の配列を変更しない', () => {
+    const before = [300, 100]
+    addScoreToRanking(before, 200)
+    expect(before).toEqual([300, 100])
+  })
+})
+
+describe('parseRanking（ランキングの読み込みと旧ベストの引き継ぎ）', () => {
+  it('保存がなければ空になる', () => {
+    expect(parseRanking(null, 0)).toEqual([])
+  })
+  it('保存がなく旧ベストだけ残っている場合は引き継ぐ', () => {
+    expect(parseRanking(null, 1500)).toEqual([1500])
+  })
+  it('保存されたJSON配列を読む', () => {
+    expect(parseRanking('[300, 100]', 0)).toEqual([300, 100])
+  })
+  it('壊れた値は捨て、旧ベストにフォールバックする', () => {
+    expect(parseRanking('not json', 1200)).toEqual([1200])
+    expect(parseRanking('not json', 0)).toEqual([])
+    expect(parseRanking('[300, "x", -5, 0]', 0)).toEqual([300])
+  })
+  it('6件以上は上位5件に絞り、降順に並べ直す', () => {
+    expect(parseRanking('[100, 600, 200, 500, 300, 400]', 0)).toEqual([600, 500, 400, 300, 200])
   })
 })
