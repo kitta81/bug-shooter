@@ -169,7 +169,7 @@ export const RAPID_INTERVAL_FACTOR = 0.5
 /** ラピッドファイアを考慮した連射間隔（ミリ秒）。活性時は間隔が半分になる */
 export function effectiveFireIntervalMs(level: number, rapidActive: boolean): number {
   const base = fireIntervalMs(level)
-  return rapidActive ? base * RAPID_INTERVAL_FACTOR : base
+  return rapidActive ? Math.round(base * RAPID_INTERVAL_FACTOR) : base
 }
 
 /** ウェーブ番号（30秒ごとに +1） */

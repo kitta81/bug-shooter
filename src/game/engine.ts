@@ -132,6 +132,12 @@ const ENEMY_COLORS: Record<EnemyKind, string> = {
   boss: '#f85149',
 }
 
+const POWERUP_COLORS: Record<PowerUpKind, string> = {
+  power: '#ffd33d',
+  shield: '#58a6ff',
+  rapid: '#ff7b72',
+}
+
 function makePool<T>(n: number, factory: () => T): T[] {
   return Array.from({ length: n }, factory)
 }
@@ -1128,7 +1134,7 @@ export class Game {
     const bob = Math.sin(p.t * 4) * 3
     ctx.save()
     ctx.translate(p.x, p.y + bob)
-    const color = p.kind === 'power' ? '#ffd33d' : p.kind === 'shield' ? '#58a6ff' : '#ff7b72'
+    const color = POWERUP_COLORS[p.kind]
     ctx.strokeStyle = color
     ctx.globalAlpha = 0.55 + Math.sin(p.t * 6) * 0.25
     ctx.lineWidth = 2
