@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   DASHER_DASH_SPEED,
   DASHER_LOCK_TIME,
+  RAPID_DURATION_MS,
+  RAPID_INTERVAL_FACTOR,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
   dasherDashVelocity,
   difficultyScale,
+  effectiveFireIntervalMs,
   enemyMaxHp,
   fireIntervalMs,
   pickEnemyKind,
@@ -112,10 +115,35 @@ describe('rollPowerUp（ドロップ抽選）', () => {
   it('ボスは power を確定ドロップ', () => {
     expect(rollPowerUp(0.99, 'boss')).toBe('power')
   })
-  it('低確率で shield / power が落ちる', () => {
+  it('低確率で shield / power / rapid が落ちる', () => {
     expect(rollPowerUp(0.01, 'drone')).toBe('shield')
     expect(rollPowerUp(0.1, 'drone')).toBe('power')
+    expect(rollPowerUp(0.15, 'drone')).toBe('rapid')
     expect(rollPowerUp(0.5, 'drone')).toBeNull()
+  })
+  it('rapid の境界値', () => {
+    expect(rollPowerUp(0.13, 'drone')).toBe('rapid')
+    expect(rollPowerUp(0.189, 'drone')).toBe('rapid')
+    expect(rollPowerUp(0.19, 'drone')).toBeNull()
+  })
+})
+
+describe('effectiveFireIntervalMs（ラピッドファイア）', () => {
+  it('持続時間は 8 秒、間隔は半分になる', () => {
+    expect(RAPID_DURATION_MS).toBe(8000)
+    expect(RAPID_INTERVAL_FACTOR).toBe(0.5)
+  })
+  it('非活性時は通常の連射間隔と等しい', () => {
+    expect(effectiveFireIntervalMs(1, false)).toBe(fireIntervalMs(1))
+    expect(effectiveFireIntervalMs(5, false)).toBe(fireIntervalMs(5))
+  })
+  it('活性時は連射間隔が半分になる', () => {
+    expect(effectiveFireIntervalMs(1, true)).toBe(fireIntervalMs(1) * 0.5)
+    expect(effectiveFireIntervalMs(5, true)).toBe(fireIntervalMs(5) * 0.5)
+  })
+  it('レベルは 1..5 にクランプされる', () => {
+    expect(effectiveFireIntervalMs(0, true)).toBe(effectiveFireIntervalMs(1, true))
+    expect(effectiveFireIntervalMs(99, true)).toBe(effectiveFireIntervalMs(5, true))
   })
 })
 
