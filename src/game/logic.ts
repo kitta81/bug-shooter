@@ -182,6 +182,47 @@ export function shouldSpawnBoss(secSinceLastBoss: number, bossActive: boolean): 
   return !bossActive && secSinceLastBoss >= 45
 }
 
+/** ハイスコアランキングの最大件数 */
+export const MAX_RANKING = 5
+
+/**
+ * スコアをランキングに追加する。rank は 1 始まりの順位で、ランク外のときは 0。
+ * 0点以下は入らず、元の配列は変更しない。同点は既存の後に入る。
+ */
+export function addScoreToRanking(
+  ranking: number[],
+  score: number,
+): { ranking: number[]; rank: number } {
+  if (!Number.isFinite(score) || score <= 0) return { ranking: [...ranking], rank: 0 }
+  // sort は安定ソートのため、追加したスコアは既存の同点の後ろに並ぶ
+  const sorted = [...ranking, score].sort((a, b) => b - a)
+  let lastIndex = -1
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i] === score) lastIndex = i
+  }
+  const rank = lastIndex >= 0 && lastIndex < MAX_RANKING ? lastIndex + 1 : 0
+  return { ranking: sorted.slice(0, MAX_RANKING), rank }
+}
+
+/**
+ * 保存されたランキング文字列を読み解く。壊れた値は捨て、降順の上位5件に整える。
+ * 保存がなく、旧形式の最高スコア（legacyBest）だけが残っている場合はそれを引き継ぐ。
+ */
+export function parseRanking(raw: string | null, legacyBest: number): number[] {
+  const fallback = Number.isFinite(legacyBest) && legacyBest > 0 ? [legacyBest] : []
+  if (raw === null) return fallback
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return fallback
+  }
+  if (!Array.isArray(parsed)) return fallback
+  const scores = parsed.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
+  if (scores.length === 0) return fallback
+  return [...scores].sort((a, b) => b - a).slice(0, MAX_RANKING)
+}
+
 /** ダッシャーが自機をロックオンしてから突進するまでの時間（秒） */
 export const DASHER_LOCK_TIME = 0.9
 

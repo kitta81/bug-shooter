@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameCanvas } from './game/GameCanvas'
 import type { Game, GamePhase, HudState } from './game/engine'
+import { addScoreToRanking, parseRanking } from './game/logic'
 
 const BEST_KEY = 'bug-shooter-best'
+const RANKING_KEY = 'bug-shooter-ranking'
 
 const initialHud: HudState = {
   score: 0,
@@ -25,21 +27,56 @@ function loadBest(): number {
   }
 }
 
+/** ランキングを読み込む。保存がなく旧ベストだけ残っている場合は引き継ぐ */
+function loadRanking(): number[] {
+  try {
+    return parseRanking(localStorage.getItem(RANKING_KEY), loadBest())
+  } catch {
+    return loadBest() > 0 ? [loadBest()] : []
+  }
+}
+
+/** ハイスコア上位5件の表示。highlightRank は今回ランクインした順位（1始まり、0はなし） */
+function RankingList({ ranking, highlightRank = 0 }: { ranking: number[]; highlightRank?: number }) {
+  if (ranking.length === 0) return null
+  return (
+    <div className="ranking">
+      <h2 className="ranking-title">ハイスコア TOP5</h2>
+      <ol className="ranking-list">
+        {ranking.map((score, i) => (
+          <li
+            key={`${i}-${score}`}
+            className={i + 1 === highlightRank ? 'ranking-row highlight' : 'ranking-row'}
+          >
+            <span className="ranking-rank">{i + 1}</span>
+            <span className="ranking-score">{score.toLocaleString()}</span>
+            {i + 1 === highlightRank && <span className="ranking-new">NEW</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 export default function App() {
   const gameRef = useRef<Game | null>(null)
   const [phase, setPhase] = useState<GamePhase>('ready')
   const [hud, setHud] = useState<HudState>(initialHud)
   const [finalScore, setFinalScore] = useState(0)
-  const [best, setBest] = useState<number>(loadBest)
+  const [ranking, setRanking] = useState<number[]>(loadRanking)
+  const [achievedRank, setAchievedRank] = useState(0)
   const [isNewRecord, setIsNewRecord] = useState(false)
 
   const handleGameOver = useCallback((score: number) => {
     setFinalScore(score)
-    setBest((prev) => {
-      const next = Math.max(prev, score)
-      setIsNewRecord(score > prev && prev >= 0 && score > 0)
+    setRanking((prev) => {
+      const { ranking: next, rank } = addScoreToRanking(prev, score)
+      setAchievedRank(rank)
+      setIsNewRecord(rank === 1)
       try {
-        localStorage.setItem(BEST_KEY, String(next))
+        localStorage.setItem(RANKING_KEY, JSON.stringify(next))
+        // 旧形式の最高スコアも合わせて更新する（互換用）
+        localStorage.setItem(BEST_KEY, String(next[0] ?? 0))
       } catch {
         // 保存できなくてもゲームは続行できる
       }
@@ -69,6 +106,7 @@ export default function App() {
     if (!game) return
     game.unlockAudio()
     setIsNewRecord(false)
+    setAchievedRank(0)
     game.startGame()
   }, [])
 
@@ -159,7 +197,7 @@ export default function App() {
             <button type="button" className="primary-btn" onClick={start}>
               ▶ ゲームスタート
             </button>
-            {best > 0 && <p className="best-score">BEST SCORE: {best.toLocaleString()}</p>}
+            <RankingList ranking={ranking} />
             <div className="howto">
               <h2>遊び方</h2>
               <ul>
@@ -196,11 +234,8 @@ export default function App() {
             <h2 className="overlay-title gameover">本番環境、陥落…</h2>
             <p className="final-score-label">SCORE</p>
             <p className="final-score">{finalScore.toLocaleString()}</p>
-            {isNewRecord ? (
-              <p className="new-record">🎉 NEW RECORD!</p>
-            ) : (
-              <p className="best-score">BEST: {best.toLocaleString()}</p>
-            )}
+            {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
+            <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="primary-btn" onClick={start}>
               🔁 リトライ
             </button>

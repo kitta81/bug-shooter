@@ -1,5 +1,12 @@
 # PROGRESS — バグ退治シューティング
 
+## 2026-12-13 ハイスコア上位5件のローカルランキング表示
+
+- [x] ハイスコア上位5件のランキング表示を追加（Issue #5）
+  - タイトル画面とゲームオーバー画面に TOP5 を表示。ランクインしたスコアは NEW バッジ付きでハイライト
+  - 保存は localStorage の `bug-shooter-ranking`（JSON配列）。旧形式の `bug-shooter-best` だけ残っている場合は初回に引き継ぐ
+  - 挙動ロジックは `logic.ts` の純粋関数 `addScoreToRanking` / `parseRanking` に切り出し、Vitest でテスト（全49件パス）
+
 ## 2026-12-12 パワーアップ「連射アップ」追加
 
 - [x] パワーアップ `rapid`（ラピッドファイア）を追加（Issue #3）

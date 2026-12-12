@@ -279,10 +279,59 @@ body {
   border-color: var(--muted);
 }
 
-.best-score {
+.ranking {
+  width: 100%;
+  max-width: 340px;
+  background: rgba(22, 27, 34, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.ranking-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+
+.ranking-list {
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
   font-family: ui-monospace, monospace;
   font-size: 13px;
+  color: var(--text);
+}
+
+.ranking-row.highlight {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.ranking-rank {
+  width: 1.2em;
+  color: var(--muted);
+}
+
+.ranking-row.highlight .ranking-rank {
+  color: var(--gold);
+}
+
+.ranking-score {
+  flex: 1;
+}
+
+.ranking-new {
+  font-size: 11px;
+  font-weight: 700;
   color: var(--gold);
 }
 
