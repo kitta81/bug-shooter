@@ -196,10 +196,7 @@ export function addScoreToRanking(
   if (!Number.isFinite(score) || score <= 0) return { ranking: [...ranking], rank: 0 }
   // sort は安定ソートのため、追加したスコアは既存の同点の後ろに並ぶ
   const sorted = [...ranking, score].sort((a, b) => b - a)
-  let lastIndex = -1
-  for (let i = 0; i < sorted.length; i++) {
-    if (sorted[i] === score) lastIndex = i
-  }
+  const lastIndex = sorted.lastIndexOf(score)
   const rank = lastIndex >= 0 && lastIndex < MAX_RANKING ? lastIndex + 1 : 0
   return { ranking: sorted.slice(0, MAX_RANKING), rank }
 }
@@ -220,7 +217,7 @@ export function parseRanking(raw: string | null, legacyBest: number): number[] {
   if (!Array.isArray(parsed)) return fallback
   const scores = parsed.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
   if (scores.length === 0) return fallback
-  return [...scores].sort((a, b) => b - a).slice(0, MAX_RANKING)
+  return scores.sort((a, b) => b - a).slice(0, MAX_RANKING)
 }
 
 /** ダッシャーが自機をロックオンしてから突進するまでの時間（秒） */
