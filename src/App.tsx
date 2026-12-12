@@ -9,6 +9,7 @@ const initialHud: HudState = {
   lives: 3,
   power: 1,
   shield: false,
+  rapid: false,
   wave: 1,
   bossActive: false,
   bossHp: 0,
@@ -127,6 +128,7 @@ export default function App() {
               </span>
             </div>
             {hud.shield && <div className="shield-badge">🛡 カバレッジ</div>}
+            {hud.rapid && <div className="rapid-badge">≫ ラピッド</div>}
           </div>
           {hud.bossActive && hud.bossMaxHp > 0 && (
             <div className="boss-bar-wrap">
@@ -164,6 +166,7 @@ export default function App() {
                 <li>移動： ドラッグ / マウス / 矢印キー・WASD（ショットは自動連射）</li>
                 <li>⚡ アイテム： ショット強化（最大Lv.5）</li>
                 <li>🛡 アイテム： テストカバレッジ（被弾を1回防ぐ）</li>
+                <li>≫ アイテム： ラピッドファイア（8秒間だけ連射速度アップ）</li>
                 <li>ポーズ： P / Esc　ミュート： M</li>
               </ul>
             </div>

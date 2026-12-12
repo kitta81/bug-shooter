@@ -7,7 +7,7 @@ export const WORLD = {
 } as const
 
 export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'dasher' | 'mini' | 'boss'
-export type PowerUpKind = 'power' | 'shield'
+export type PowerUpKind = 'power' | 'shield' | 'rapid'
 
 /** 円同士の当たり判定 */
 export function circlesCollide(
@@ -110,6 +110,7 @@ export function rollPowerUp(roll: number, kind: EnemyKind): PowerUpKind | null {
   if (kind === 'boss') return 'power' // ボスは確定ドロップ
   if (roll < 0.045) return 'shield'
   if (roll < 0.13) return 'power'
+  if (roll < 0.19) return 'rapid'
   return null
 }
 
@@ -157,6 +158,18 @@ export function bulletPattern(level: number): BulletSpawn[] {
 export function fireIntervalMs(level: number): number {
   const lv = Math.max(1, Math.min(level, 5))
   return 150 - (lv - 1) * 12
+}
+
+/** ラピッドファイアの持続時間（ミリ秒） */
+export const RAPID_DURATION_MS = 8000
+
+/** ラピッドファイア中の連射間隔の倍率 */
+export const RAPID_INTERVAL_FACTOR = 0.5
+
+/** ラピッドファイアを考慮した連射間隔（ミリ秒）。活性時は間隔が半分になる */
+export function effectiveFireIntervalMs(level: number, rapidActive: boolean): number {
+  const base = fireIntervalMs(level)
+  return rapidActive ? base * RAPID_INTERVAL_FACTOR : base
 }
 
 /** ウェーブ番号（30秒ごとに +1） */

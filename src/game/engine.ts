@@ -3,13 +3,14 @@ import {
   WORLD,
   DASHER_DASH_SPEED,
   DASHER_LOCK_TIME,
+  RAPID_DURATION_MS,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
   dasherDashVelocity,
   difficultyScale,
+  effectiveFireIntervalMs,
   enemyMaxHp,
-  fireIntervalMs,
   pickEnemyKind,
   rollPowerUp,
   scoreFor,
@@ -27,6 +28,7 @@ export interface HudState {
   lives: number
   power: number
   shield: boolean
+  rapid: boolean
   wave: number
   bossActive: boolean
   bossHp: number
@@ -151,6 +153,7 @@ export class Game {
   private lives = 3
   private power = 1
   private shield = false
+  private rapidUntil = 0
   private shake = 0
   private fireCooldown = 0
   private spawnTimer = 0
@@ -226,6 +229,7 @@ export class Game {
     this.lives = 3
     this.power = 1
     this.shield = false
+    this.rapidUntil = 0
     this.shake = 0
     this.fireCooldown = 0
     this.spawnTimer = 0.4
@@ -475,7 +479,7 @@ export class Game {
     // 自動連射
     this.fireCooldown -= dt * 1000
     if (this.fireCooldown <= 0) {
-      this.fireCooldown = fireIntervalMs(this.power)
+      this.fireCooldown = effectiveFireIntervalMs(this.power, this.rapidUntil > this.elapsed)
       for (const spawn of bulletPattern(this.power)) {
         const b = this.bullets.find((bb) => !bb.active)
         if (!b) break
@@ -794,6 +798,10 @@ export class Game {
         this.addFloater(this.px, this.py - 28, '+500', '#ffd33d')
       }
       this.sound.powerUp()
+    } else if (kind === 'rapid') {
+      this.rapidUntil = this.elapsed + RAPID_DURATION_MS / 1000
+      this.addFloater(this.px, this.py - 28, 'ラピッドファイア!', '#ff7b72')
+      this.sound.powerUp()
     } else {
       this.shield = true
       this.addFloater(this.px, this.py - 28, 'テストカバレッジ展開', '#58a6ff')
@@ -808,6 +816,7 @@ export class Game {
       lives: Math.max(0, this.lives),
       power: this.power,
       shield: this.shield,
+      rapid: this.rapidUntil > this.elapsed,
       wave: waveFor(this.elapsed),
       bossActive: this.bossRef?.active ?? false,
       bossHp: this.bossRef ? Math.max(0, this.bossRef.hp) : 0,
@@ -1119,8 +1128,7 @@ export class Game {
     const bob = Math.sin(p.t * 4) * 3
     ctx.save()
     ctx.translate(p.x, p.y + bob)
-    const isPower = p.kind === 'power'
-    const color = isPower ? '#ffd33d' : '#58a6ff'
+    const color = p.kind === 'power' ? '#ffd33d' : p.kind === 'shield' ? '#58a6ff' : '#ff7b72'
     ctx.strokeStyle = color
     ctx.globalAlpha = 0.55 + Math.sin(p.t * 6) * 0.25
     ctx.lineWidth = 2
@@ -1135,7 +1143,7 @@ export class Game {
     ctx.strokeStyle = color
     ctx.stroke()
     ctx.fillStyle = color
-    if (isPower) {
+    if (p.kind === 'power') {
       // 稲妻
       ctx.beginPath()
       ctx.moveTo(2, -8)
@@ -1146,6 +1154,18 @@ export class Game {
       ctx.lineTo(0, -1)
       ctx.closePath()
       ctx.fill()
+    } else if (p.kind === 'rapid') {
+      // 高速を示す二重の山形（>>）
+      ctx.strokeStyle = color
+      ctx.lineWidth = 2.4
+      ctx.beginPath()
+      ctx.moveTo(-6, -6)
+      ctx.lineTo(-1, 0)
+      ctx.lineTo(-6, 6)
+      ctx.moveTo(-1, -6)
+      ctx.lineTo(4, 0)
+      ctx.lineTo(-1, 6)
+      ctx.stroke()
     } else {
       // シールド＋チェック
       ctx.beginPath()
