@@ -160,6 +160,16 @@ body {
   padding: 2px 8px;
 }
 
+.aegis-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a5d6ff;
+  border: 1px solid rgba(165, 214, 255, 0.8);
+  background: rgba(165, 214, 255, 0.18);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .boss-bar-wrap {
   margin-top: 4px;
 }

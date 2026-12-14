@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  AEGIS_DURATION_MS,
   DASHER_DASH_SPEED,
   DASHER_LOCK_TIME,
   RAPID_DURATION_MS,
   RAPID_INTERVAL_FACTOR,
   addScoreToRanking,
+  aegisRemainingSec,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
@@ -13,6 +15,7 @@ import {
   effectiveFireIntervalMs,
   enemyMaxHp,
   fireIntervalMs,
+  isAegisActive,
   parseRanking,
   pickEnemyKind,
   rollPowerUp,
@@ -117,16 +120,40 @@ describe('rollPowerUp（ドロップ抽選）', () => {
   it('ボスは power を確定ドロップ', () => {
     expect(rollPowerUp(0.99, 'boss')).toBe('power')
   })
-  it('低確率で shield / power / rapid が落ちる', () => {
+  it('低確率で shield / aegis / power / rapid が落ちる', () => {
     expect(rollPowerUp(0.01, 'drone')).toBe('shield')
+    expect(rollPowerUp(0.06, 'drone')).toBe('aegis')
     expect(rollPowerUp(0.1, 'drone')).toBe('power')
-    expect(rollPowerUp(0.15, 'drone')).toBe('rapid')
+    expect(rollPowerUp(0.19, 'drone')).toBe('rapid')
     expect(rollPowerUp(0.5, 'drone')).toBeNull()
   })
+  it('aegis の境界値', () => {
+    expect(rollPowerUp(0.045, 'drone')).toBe('aegis')
+    expect(rollPowerUp(0.074, 'drone')).toBe('aegis')
+    expect(rollPowerUp(0.075, 'drone')).toBe('power')
+  })
   it('rapid の境界値', () => {
-    expect(rollPowerUp(0.13, 'drone')).toBe('rapid')
-    expect(rollPowerUp(0.189, 'drone')).toBe('rapid')
-    expect(rollPowerUp(0.19, 'drone')).toBeNull()
+    expect(rollPowerUp(0.16, 'drone')).toBe('rapid')
+    expect(rollPowerUp(0.219, 'drone')).toBe('rapid')
+    expect(rollPowerUp(0.22, 'drone')).toBeNull()
+  })
+})
+
+describe('シールド強化（一定時間無敵）', () => {
+  it('持続時間は 5 秒', () => {
+    expect(AEGIS_DURATION_MS).toBe(5000)
+  })
+  it('残り時間は終了時刻までの差で、切れたら 0', () => {
+    expect(aegisRemainingSec(15, 10)).toBe(5)
+    expect(aegisRemainingSec(15, 14.5)).toBe(0.5)
+    expect(aegisRemainingSec(15, 15)).toBe(0)
+    expect(aegisRemainingSec(15, 20)).toBe(0)
+    expect(aegisRemainingSec(0, 0)).toBe(0)
+  })
+  it('有効判定は残り時間が正のときだけ true', () => {
+    expect(isAegisActive(15, 10)).toBe(true)
+    expect(isAegisActive(15, 15)).toBe(false)
+    expect(isAegisActive(0, 10)).toBe(false)
   })
 })
 

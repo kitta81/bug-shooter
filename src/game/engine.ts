@@ -1,9 +1,11 @@
 import { SoundEngine } from './audio'
 import {
   WORLD,
+  AEGIS_DURATION_MS,
   DASHER_DASH_SPEED,
   DASHER_LOCK_TIME,
   RAPID_DURATION_MS,
+  aegisRemainingSec,
   bossMaxHp,
   bulletPattern,
   circlesCollide,
@@ -11,6 +13,7 @@ import {
   difficultyScale,
   effectiveFireIntervalMs,
   enemyMaxHp,
+  isAegisActive,
   pickEnemyKind,
   rollPowerUp,
   scoreFor,
@@ -29,6 +32,8 @@ export interface HudState {
   power: number
   shield: boolean
   rapid: boolean
+  /** シールド強化の残り秒数（切り上げ）。0 のとき無効 */
+  aegisSec: number
   wave: number
   bossActive: boolean
   bossHp: number
@@ -136,6 +141,7 @@ const POWERUP_COLORS: Record<PowerUpKind, string> = {
   power: '#ffd33d',
   shield: '#58a6ff',
   rapid: '#ff7b72',
+  aegis: '#a5d6ff',
 }
 
 function makePool<T>(n: number, factory: () => T): T[] {
@@ -160,6 +166,7 @@ export class Game {
   private power = 1
   private shield = false
   private rapidUntil = 0
+  private aegisUntil = 0
   private shake = 0
   private fireCooldown = 0
   private spawnTimer = 0
@@ -236,6 +243,7 @@ export class Game {
     this.power = 1
     this.shield = false
     this.rapidUntil = 0
+    this.aegisUntil = 0
     this.shake = 0
     this.fireCooldown = 0
     this.spawnTimer = 0.4
@@ -698,7 +706,8 @@ export class Game {
         }
       }
     }
-    if (this.invulnT <= 0) {
+    // シールド強化中は敵弾・敵接触ともすり抜けてダメージを受けない
+    if (this.invulnT <= 0 && !isAegisActive(this.aegisUntil, this.elapsed)) {
       // 敵弾 × 自機
       for (const b of this.ebullets) {
         if (!b.active) continue
@@ -808,6 +817,10 @@ export class Game {
       this.rapidUntil = this.elapsed + RAPID_DURATION_MS / 1000
       this.addFloater(this.px, this.py - 28, 'ラピッドファイア!', '#ff7b72')
       this.sound.powerUp()
+    } else if (kind === 'aegis') {
+      this.aegisUntil = this.elapsed + AEGIS_DURATION_MS / 1000
+      this.addFloater(this.px, this.py - 28, 'シールド強化! 無敵', '#a5d6ff')
+      this.sound.shieldUp()
     } else {
       this.shield = true
       this.addFloater(this.px, this.py - 28, 'テストカバレッジ展開', '#58a6ff')
@@ -823,6 +836,7 @@ export class Game {
       power: this.power,
       shield: this.shield,
       rapid: this.rapidUntil > this.elapsed,
+      aegisSec: Math.ceil(aegisRemainingSec(this.aegisUntil, this.elapsed)),
       wave: waveFor(this.elapsed),
       bossActive: this.bossRef?.active ?? false,
       bossHp: this.bossRef ? Math.max(0, this.bossRef.hp) : 0,
@@ -1021,6 +1035,20 @@ export class Game {
       ctx.arc(this.px, this.py, 28 + Math.sin(this.elapsed * 5) * 2, 0, Math.PI * 2)
       ctx.stroke()
     }
+    if (isAegisActive(this.aegisUntil, this.elapsed)) {
+      // シールド強化中は二重の明るいリングで無敵状態を示す
+      const pulse = Math.sin(this.elapsed * 8) * 2
+      ctx.strokeStyle = 'rgba(165,214,255,0.95)'
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.arc(this.px, this.py, 32 + pulse, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.strokeStyle = 'rgba(165,214,255,0.45)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(this.px, this.py, 37 + pulse, 0, Math.PI * 2)
+      ctx.stroke()
+    }
   }
 
   private drawEnemy(e: Enemy) {
@@ -1172,6 +1200,28 @@ export class Game {
       ctx.lineTo(4, 0)
       ctx.lineTo(-1, 6)
       ctx.stroke()
+    } else if (p.kind === 'aegis') {
+      // 二重シールド（外側は輪郭、内側は塗り）で強化版を示す
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.moveTo(0, -9)
+      ctx.lineTo(7, -6.5)
+      ctx.lineTo(7, 1)
+      ctx.quadraticCurveTo(7, 7.5, 0, 9.5)
+      ctx.quadraticCurveTo(-7, 7.5, -7, 1)
+      ctx.lineTo(-7, -6.5)
+      ctx.closePath()
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(0, -5.5)
+      ctx.lineTo(4, -4)
+      ctx.lineTo(4, 0.5)
+      ctx.quadraticCurveTo(4, 4.5, 0, 6)
+      ctx.quadraticCurveTo(-4, 4.5, -4, 0.5)
+      ctx.lineTo(-4, -4)
+      ctx.closePath()
+      ctx.fill()
     } else {
       // シールド＋チェック
       ctx.beginPath()

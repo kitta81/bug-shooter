@@ -7,7 +7,7 @@ export const WORLD = {
 } as const
 
 export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'dasher' | 'mini' | 'boss'
-export type PowerUpKind = 'power' | 'shield' | 'rapid'
+export type PowerUpKind = 'power' | 'shield' | 'rapid' | 'aegis'
 
 /** 円同士の当たり判定 */
 export function circlesCollide(
@@ -109,8 +109,9 @@ export function pickEnemyKind(roll: number, elapsedSec: number): Exclude<EnemyKi
 export function rollPowerUp(roll: number, kind: EnemyKind): PowerUpKind | null {
   if (kind === 'boss') return 'power' // ボスは確定ドロップ
   if (roll < 0.045) return 'shield'
-  if (roll < 0.13) return 'power'
-  if (roll < 0.19) return 'rapid'
+  if (roll < 0.075) return 'aegis'
+  if (roll < 0.16) return 'power'
+  if (roll < 0.22) return 'rapid'
   return null
 }
 
@@ -170,6 +171,19 @@ export const RAPID_INTERVAL_FACTOR = 0.5
 export function effectiveFireIntervalMs(level: number, rapidActive: boolean): number {
   const base = fireIntervalMs(level)
   return rapidActive ? Math.round(base * RAPID_INTERVAL_FACTOR) : base
+}
+
+/** シールド強化（一定時間無敵）の持続時間（ミリ秒） */
+export const AEGIS_DURATION_MS = 5000
+
+/** シールド強化の残り時間（秒）。終了時刻と現在時刻（ともに経過秒）から求め、切れていれば 0 */
+export function aegisRemainingSec(aegisUntil: number, elapsedSec: number): number {
+  return Math.max(0, aegisUntil - elapsedSec)
+}
+
+/** シールド強化が有効（無敵中）かどうか */
+export function isAegisActive(aegisUntil: number, elapsedSec: number): boolean {
+  return aegisUntil > elapsedSec
 }
 
 /** ウェーブ番号（30秒ごとに +1） */
