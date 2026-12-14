@@ -12,6 +12,7 @@ const initialHud: HudState = {
   power: 1,
   shield: false,
   rapid: false,
+  aegisSec: 0,
   wave: 1,
   bossActive: false,
   bossHp: 0,
@@ -166,6 +167,7 @@ export default function App() {
               </span>
             </div>
             {hud.shield && <div className="shield-badge">🛡 カバレッジ</div>}
+            {hud.aegisSec > 0 && <div className="aegis-badge">🛡✦ 無敵 {hud.aegisSec}秒</div>}
             {hud.rapid && <div className="rapid-badge">≫ ラピッド</div>}
           </div>
           {hud.bossActive && hud.bossMaxHp > 0 && (
