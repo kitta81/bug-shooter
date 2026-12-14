@@ -183,7 +183,7 @@ export function aegisRemainingSec(aegisUntil: number, elapsedSec: number): numbe
 
 /** シールド強化が有効（無敵中）かどうか */
 export function isAegisActive(aegisUntil: number, elapsedSec: number): boolean {
-  return aegisRemainingSec(aegisUntil, elapsedSec) > 0
+  return aegisUntil > elapsedSec
 }
 
 /** ウェーブ番号（30秒ごとに +1） */
