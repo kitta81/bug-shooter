@@ -1,5 +1,13 @@
 # PROGRESS — バグ退治シューティング
 
+## 2026-12-16 難易度選択（Easy / Normal / Hard）追加
+
+- [x] Issue #9。タイトル画面とゲームオーバー画面で難易度を選択可能に
+- [x] 係数は `logic.ts` の `DIFFICULTY_SETTINGS` に集約（出現間隔・敵速度・敵HP・スコア倍率）。Normal は従来バランス
+- [x] スコア倍率 Easy ×0.8 / Normal ×1.0 / Hard ×1.5（ランキングの公平性のため）
+- [x] 選択は localStorage `bug-shooter-difficulty` に保存
+- [x] テスト59件（新規6件）全パス、型チェック・Lint通過
+
 ## 2026-12-15 パワーアップ「シールド強化」追加
 
 - [x] パワーアップ `aegis`（シールド強化）を追加（Issue #7）

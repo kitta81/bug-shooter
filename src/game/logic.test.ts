@@ -8,19 +8,25 @@ import {
   addScoreToRanking,
   aegisRemainingSec,
   bossMaxHp,
+  bossMaxHpForDifficulty,
+  DIFFICULTY_SETTINGS,
   bulletPattern,
   circlesCollide,
   dasherDashVelocity,
   difficultyScale,
   effectiveFireIntervalMs,
   enemyMaxHp,
+  enemyMaxHpForDifficulty,
   fireIntervalMs,
   isAegisActive,
+  parseDifficulty,
   parseRanking,
   pickEnemyKind,
   rollPowerUp,
   scoreFor,
+  scoreForDifficulty,
   shouldSpawnBoss,
+  spawnIntervalForDifficulty,
   spawnIntervalMs,
   waveFor,
 } from './logic'
@@ -285,5 +291,51 @@ describe('parseRanking（ランキングの読み込みと旧ベストの引き�
   })
   it('6件以上は上位5件に絞り、降順に並べ直す', () => {
     expect(parseRanking('[100, 600, 200, 500, 300, 400]', 0)).toEqual([600, 500, 400, 300, 200])
+  })
+})
+
+describe('難易度選択（Easy / Normal / Hard）', () => {
+  it('parseDifficulty は保存値を読み解き、不正値は normal にする', () => {
+    expect(parseDifficulty('easy')).toBe('easy')
+    expect(parseDifficulty('hard')).toBe('hard')
+    expect(parseDifficulty('normal')).toBe('normal')
+    expect(parseDifficulty(null)).toBe('normal')
+    expect(parseDifficulty('extreme')).toBe('normal')
+  })
+
+  it('normal の係数はすべて 1（従来バランス）', () => {
+    const n = DIFFICULTY_SETTINGS.normal
+    expect(n.spawnFactor).toBe(1)
+    expect(n.speedFactor).toBe(1)
+    expect(n.hpFactor).toBe(1)
+    expect(n.scoreFactor).toBe(1)
+  })
+
+  it('easy は出現が少なく遅く弱く、hard はその逆', () => {
+    expect(spawnIntervalForDifficulty(0, 'easy')).toBeGreaterThan(spawnIntervalMs(0))
+    expect(spawnIntervalForDifficulty(0, 'hard')).toBeLessThan(spawnIntervalMs(0))
+    expect(spawnIntervalForDifficulty(0, 'normal')).toBe(spawnIntervalMs(0))
+    expect(DIFFICULTY_SETTINGS.easy.speedFactor).toBeLessThan(1)
+    expect(DIFFICULTY_SETTINGS.hard.speedFactor).toBeGreaterThan(1)
+    expect(enemyMaxHpForDifficulty('shooter', 0, 'easy')).toBeLessThan(enemyMaxHp('shooter', 0))
+    expect(enemyMaxHpForDifficulty('shooter', 0, 'hard')).toBeGreaterThan(enemyMaxHp('shooter', 0))
+    expect(enemyMaxHpForDifficulty('shooter', 0, 'normal')).toBe(enemyMaxHp('shooter', 0))
+  })
+
+  it('HP は難易度によらず最低 1', () => {
+    expect(enemyMaxHpForDifficulty('drone', 0, 'easy')).toBeGreaterThanOrEqual(1)
+    // HP2 の敵は Easy で 1 になる（切り捨て）
+    expect(enemyMaxHpForDifficulty('weaver', 0, 'easy')).toBe(1)
+    expect(enemyMaxHpForDifficulty('dasher', 0, 'easy')).toBe(1)
+    expect(bossMaxHpForDifficulty(0, 0, 'easy')).toBeLessThan(bossMaxHp(0, 0))
+    expect(bossMaxHpForDifficulty(0, 0, 'hard')).toBeGreaterThan(bossMaxHp(0, 0))
+    expect(bossMaxHpForDifficulty(0, 0, 'normal')).toBe(bossMaxHp(0, 0))
+  })
+
+  it('スコア倍率は easy ×0.8 / normal ×1.0 / hard ×1.5', () => {
+    expect(scoreForDifficulty('drone', 'easy')).toBe(80)
+    expect(scoreForDifficulty('drone', 'normal')).toBe(scoreFor('drone'))
+    expect(scoreForDifficulty('drone', 'hard')).toBe(150)
+    expect(scoreForDifficulty('boss', 'hard')).toBe(4500)
   })
 })

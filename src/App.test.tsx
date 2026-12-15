@@ -38,6 +38,18 @@ describe('App（シェルのスモークテスト）', () => {
     expect(screen.getByText('1,500')).toBeInTheDocument()
   })
 
+  it('難易度を選ぶと保存され、次回表示でも維持される', () => {
+    const { unmount } = render(<App />)
+    const hard = screen.getByRole('button', { name: /Hard/ })
+    expect(screen.getByRole('button', { name: /Normal/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(hard)
+    expect(hard).toHaveAttribute('aria-pressed', 'true')
+    expect(localStorage.getItem('bug-shooter-difficulty')).toBe('hard')
+    unmount()
+    render(<App />)
+    expect(screen.getByRole('button', { name: /Hard/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('ランキングも旧ベストもない場合はランキングを表示しない', () => {
     render(<App />)
     expect(screen.queryByRole('heading', { name: 'ハイスコア TOP5' })).not.toBeInTheDocument()

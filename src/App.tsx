@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameCanvas } from './game/GameCanvas'
 import type { Game, GamePhase, HudState } from './game/engine'
-import { addScoreToRanking, parseRanking } from './game/logic'
+import {
+  DIFFICULTY_SETTINGS,
+  addScoreToRanking,
+  parseDifficulty,
+  parseRanking,
+  type Difficulty,
+} from './game/logic'
 
 const BEST_KEY = 'bug-shooter-best'
 const RANKING_KEY = 'bug-shooter-ranking'
+const DIFFICULTY_KEY = 'bug-shooter-difficulty'
 
 const initialHud: HudState = {
   score: 0,
@@ -37,6 +44,43 @@ function loadRanking(): number[] {
   }
 }
 
+/** 難易度を読み込む。不正値・未保存は normal */
+function loadDifficulty(): Difficulty {
+  try {
+    return parseDifficulty(localStorage.getItem(DIFFICULTY_KEY))
+  } catch {
+    return 'normal'
+  }
+}
+
+const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard']
+
+/** 難易度セレクタ。スコア倍率も併記する */
+function DifficultySelector({
+  difficulty,
+  onChange,
+}: {
+  difficulty: Difficulty
+  onChange: (d: Difficulty) => void
+}) {
+  return (
+    <div className="difficulty" role="group" aria-label="難易度">
+      {DIFFICULTIES.map((d) => (
+        <button
+          key={d}
+          type="button"
+          className={d === difficulty ? 'difficulty-btn selected' : 'difficulty-btn'}
+          aria-pressed={d === difficulty}
+          onClick={() => onChange(d)}
+        >
+          {DIFFICULTY_SETTINGS[d].label}
+          <span className="difficulty-score">×{DIFFICULTY_SETTINGS[d].scoreFactor}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** ハイスコア上位5件の表示。highlightRank は今回ランクインした順位（1始まり、0はなし） */
 function RankingList({ ranking, highlightRank = 0 }: { ranking: number[]; highlightRank?: number }) {
   if (ranking.length === 0) return null
@@ -67,6 +111,16 @@ export default function App() {
   const [ranking, setRanking] = useState<number[]>(loadRanking)
   const [achievedRank, setAchievedRank] = useState(0)
   const [isNewRecord, setIsNewRecord] = useState(false)
+  const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty)
+
+  const changeDifficulty = useCallback((d: Difficulty) => {
+    setDifficulty(d)
+    try {
+      localStorage.setItem(DIFFICULTY_KEY, d)
+    } catch {
+      // 保存できなくてもゲームは続行できる
+    }
+  }, [])
 
   const handleGameOver = useCallback((score: number) => {
     setFinalScore(score)
@@ -108,8 +162,8 @@ export default function App() {
     game.unlockAudio()
     setIsNewRecord(false)
     setAchievedRank(0)
-    game.startGame()
-  }, [])
+    game.startGame(difficulty)
+  }, [difficulty])
 
   const togglePause = useCallback(() => gameRef.current?.togglePause(), [])
   const toggleMute = useCallback(() => gameRef.current?.toggleMute(), [])
@@ -196,6 +250,7 @@ export default function App() {
               <br />
               45秒ごとに襲ってくる大型ボス「本番障害」をデプロイ前に倒せ！
             </p>
+            <DifficultySelector difficulty={difficulty} onChange={changeDifficulty} />
             <button type="button" className="primary-btn" onClick={start}>
               ▶ ゲームスタート
             </button>
@@ -207,6 +262,7 @@ export default function App() {
                 <li>⚡ アイテム： ショット強化（最大Lv.5）</li>
                 <li>🛡 アイテム： テストカバレッジ（被弾を1回防ぐ）</li>
                 <li>≫ アイテム： ラピッドファイア（8秒間だけ連射速度アップ）</li>
+                <li>難易度： Easy / Normal / Hard（スコア倍率 ×0.8 / ×1.0 / ×1.5）</li>
                 <li>ポーズ： P / Esc　ミュート： M</li>
               </ul>
             </div>
@@ -238,6 +294,7 @@ export default function App() {
             <p className="final-score">{finalScore.toLocaleString()}</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
+            <DifficultySelector difficulty={difficulty} onChange={changeDifficulty} />
             <button type="button" className="primary-btn" onClick={start}>
               🔁 リトライ
             </button>
