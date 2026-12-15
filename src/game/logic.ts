@@ -95,7 +95,10 @@ export function enemyMaxHpForDifficulty(
   elapsedSec: number,
   difficulty: Difficulty,
 ): number {
-  return Math.max(1, Math.round(enemyMaxHp(kind, elapsedSec) * DIFFICULTY_SETTINGS[difficulty].hpFactor))
+  const factor = DIFFICULTY_SETTINGS[difficulty].hpFactor
+  const scaled = enemyMaxHp(kind, elapsedSec) * factor
+  // 縮小側は切り捨てないと HP2 の敵が Easy でも 2 のままになる
+  return Math.max(1, factor < 1 ? Math.floor(scaled) : Math.round(scaled))
 }
 
 /** 難易度を考慮したボスの最大HP（最低1） */
@@ -104,10 +107,9 @@ export function bossMaxHpForDifficulty(
   elapsedSec: number,
   difficulty: Difficulty,
 ): number {
-  return Math.max(
-    1,
-    Math.round(bossMaxHp(bossIndex, elapsedSec) * DIFFICULTY_SETTINGS[difficulty].hpFactor),
-  )
+  const factor = DIFFICULTY_SETTINGS[difficulty].hpFactor
+  const scaled = bossMaxHp(bossIndex, elapsedSec) * factor
+  return Math.max(1, factor < 1 ? Math.floor(scaled) : Math.round(scaled))
 }
 
 /** 敵の最大HP（ボス以外） */

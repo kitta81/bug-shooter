@@ -324,6 +324,9 @@ describe('難易度選択（Easy / Normal / Hard）', () => {
 
   it('HP は難易度によらず最低 1', () => {
     expect(enemyMaxHpForDifficulty('drone', 0, 'easy')).toBeGreaterThanOrEqual(1)
+    // HP2 の敵は Easy で 1 になる（切り捨て）
+    expect(enemyMaxHpForDifficulty('weaver', 0, 'easy')).toBe(1)
+    expect(enemyMaxHpForDifficulty('dasher', 0, 'easy')).toBe(1)
     expect(bossMaxHpForDifficulty(0, 0, 'easy')).toBeLessThan(bossMaxHp(0, 0))
     expect(bossMaxHpForDifficulty(0, 0, 'hard')).toBeGreaterThan(bossMaxHp(0, 0))
     expect(bossMaxHpForDifficulty(0, 0, 'normal')).toBe(bossMaxHp(0, 0))

@@ -536,6 +536,7 @@ export class Game {
   }
 
   private updateEnemies(dt: number, diff: number) {
+    const speedFactor = DIFFICULTY_SETTINGS[this.difficulty].speedFactor
     for (const e of this.enemies) {
       if (!e.active) continue
       e.t += dt
@@ -562,7 +563,7 @@ export class Game {
             e.y += 95 * diff * dt
           } else if (e.fireT > 0) {
             // 自機の位置へ突進方向を固定（fireT を突進済みフラグとして使う）
-            const v = dasherDashVelocity(this.px, this.py, e.x, e.y, DASHER_DASH_SPEED)
+            const v = dasherDashVelocity(this.px, this.py, e.x, e.y, DASHER_DASH_SPEED * speedFactor)
             e.vx = v.vx
             e.vy = v.vy
             e.fireT = 0
@@ -575,7 +576,7 @@ export class Game {
         }
         case 'shooter': {
           if (e.t < 1.6) {
-            e.y += 120 * dt
+            e.y += 120 * speedFactor * dt
           } else if (e.t < 7) {
             e.x = e.baseX + Math.sin(e.t * 0.9 + e.phase) * 60
             e.fireT -= dt
@@ -585,13 +586,13 @@ export class Game {
               this.fireEnemyBullet(e.x, e.y + 12, ang, 195)
             }
           } else {
-            e.y += 170 * dt
+            e.y += 170 * speedFactor * dt
           }
           break
         }
         case 'boss': {
           if (e.y < 108) {
-            e.y += 58 * dt
+            e.y += 58 * speedFactor * dt
           } else {
             e.x = WORLD.width / 2 + Math.sin(e.t * 0.65) * 138
             e.y = 108 + Math.sin(e.t * 1.25) * 16
@@ -772,8 +773,9 @@ export class Game {
       for (const dir of [-1, 1]) {
         const mini = this.spawnEnemy('mini', e.x + dir * 10, e.y)
         if (mini) {
-          mini.vx = dir * 65
-          mini.vy = 150
+          const speedFactor = DIFFICULTY_SETTINGS[this.difficulty].speedFactor
+          mini.vx = dir * 65 * speedFactor
+          mini.vy = 150 * speedFactor
         }
       }
     }
