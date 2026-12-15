@@ -49,6 +49,67 @@ export function difficultyScale(elapsedSec: number): number {
   return 1 + Math.min(elapsedSec / 60, 4) * 0.35
 }
 
+/** 選択できる難易度 */
+export type Difficulty = 'easy' | 'normal' | 'hard'
+
+export interface DifficultySettings {
+  label: string
+  /** 出現間隔の倍率（大きいほど出現が少ない） */
+  spawnFactor: number
+  /** 敵の移動速度の倍率 */
+  speedFactor: number
+  /** 敵HPの倍率 */
+  hpFactor: number
+  /** スコア倍率（ランキングの公平性のため難易度で変える） */
+  scoreFactor: number
+}
+
+/**
+ * 難易度ごとの係数。normal は従来バランス（全係数1）。
+ * スコアは Easy ×0.8 / Normal ×1.0 / Hard ×1.5。
+ */
+export const DIFFICULTY_SETTINGS: Record<Difficulty, DifficultySettings> = {
+  easy: { label: 'Easy', spawnFactor: 1.35, speedFactor: 0.8, hpFactor: 0.75, scoreFactor: 0.8 },
+  normal: { label: 'Normal', spawnFactor: 1, speedFactor: 1, hpFactor: 1, scoreFactor: 1 },
+  hard: { label: 'Hard', spawnFactor: 0.75, speedFactor: 1.25, hpFactor: 1.4, scoreFactor: 1.5 },
+}
+
+/** 保存された難易度文字列を読み解く。不正値は normal */
+export function parseDifficulty(raw: string | null): Difficulty {
+  return raw === 'easy' || raw === 'hard' ? raw : 'normal'
+}
+
+/** 難易度を考慮したスコア */
+export function scoreForDifficulty(kind: EnemyKind, difficulty: Difficulty): number {
+  return Math.round(scoreFor(kind) * DIFFICULTY_SETTINGS[difficulty].scoreFactor)
+}
+
+/** 難易度を考慮した敵の出現間隔（ミリ秒） */
+export function spawnIntervalForDifficulty(elapsedSec: number, difficulty: Difficulty): number {
+  return Math.round(spawnIntervalMs(elapsedSec) * DIFFICULTY_SETTINGS[difficulty].spawnFactor)
+}
+
+/** 難易度を考慮した敵の最大HP（最低1） */
+export function enemyMaxHpForDifficulty(
+  kind: EnemyKind,
+  elapsedSec: number,
+  difficulty: Difficulty,
+): number {
+  return Math.max(1, Math.round(enemyMaxHp(kind, elapsedSec) * DIFFICULTY_SETTINGS[difficulty].hpFactor))
+}
+
+/** 難易度を考慮したボスの最大HP（最低1） */
+export function bossMaxHpForDifficulty(
+  bossIndex: number,
+  elapsedSec: number,
+  difficulty: Difficulty,
+): number {
+  return Math.max(
+    1,
+    Math.round(bossMaxHp(bossIndex, elapsedSec) * DIFFICULTY_SETTINGS[difficulty].hpFactor),
+  )
+}
+
 /** 敵の最大HP（ボス以外） */
 export function enemyMaxHp(kind: EnemyKind, elapsedSec: number): number {
   const base = (() => {

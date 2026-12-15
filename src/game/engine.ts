@@ -6,20 +6,22 @@ import {
   DASHER_LOCK_TIME,
   RAPID_DURATION_MS,
   aegisRemainingSec,
-  bossMaxHp,
+  bossMaxHpForDifficulty,
+  DIFFICULTY_SETTINGS,
   bulletPattern,
   circlesCollide,
   dasherDashVelocity,
   difficultyScale,
   effectiveFireIntervalMs,
-  enemyMaxHp,
+  enemyMaxHpForDifficulty,
   isAegisActive,
   pickEnemyKind,
   rollPowerUp,
-  scoreFor,
+  scoreForDifficulty,
   shouldSpawnBoss,
-  spawnIntervalMs,
+  spawnIntervalForDifficulty,
   waveFor,
+  type Difficulty,
   type EnemyKind,
   type PowerUpKind,
 } from './logic'
@@ -163,6 +165,7 @@ export class Game {
   private elapsed = 0
   private score = 0
   private lives = 3
+  private difficulty: Difficulty = 'normal'
   private power = 1
   private shield = false
   private rapidUntil = 0
@@ -236,7 +239,8 @@ export class Game {
     this.sound.ensureContext()
   }
 
-  startGame() {
+  startGame(difficulty: Difficulty = 'normal') {
+    this.difficulty = difficulty
     this.elapsed = 0
     this.score = 0
     this.lives = 3
@@ -368,7 +372,10 @@ export class Game {
     e.vx = 0
     e.vy = 0
     e.r = ENEMY_RADIUS[kind]
-    e.maxHp = kind === 'boss' ? bossMaxHp(this.bossIndex, this.elapsed) : enemyMaxHp(kind, this.elapsed)
+    e.maxHp =
+      kind === 'boss'
+        ? bossMaxHpForDifficulty(this.bossIndex, this.elapsed, this.difficulty)
+        : enemyMaxHpForDifficulty(kind, this.elapsed, this.difficulty)
     e.hp = e.maxHp
     e.t = 0
     e.phase = Math.random() * Math.PI * 2
@@ -440,7 +447,7 @@ export class Game {
 
   private update(dt: number) {
     this.elapsed += dt
-    const diff = difficultyScale(this.elapsed)
+    const diff = difficultyScale(this.elapsed) * DIFFICULTY_SETTINGS[this.difficulty].speedFactor
     this.codeScroll += dt * 14
     for (const s of this.stars) {
       s.y += s.speed * dt * (1 + this.elapsed * 0.002)
@@ -519,7 +526,7 @@ export class Game {
     }
     this.spawnTimer -= dt * 1000
     if (this.spawnTimer <= 0) {
-      const base = spawnIntervalMs(this.elapsed)
+      const base = spawnIntervalForDifficulty(this.elapsed, this.difficulty)
       this.spawnTimer = bossActive ? base * 2.4 : base
       const kind = pickEnemyKind(Math.random(), this.elapsed)
       const e = this.spawnEnemy(kind)
@@ -752,8 +759,9 @@ export class Game {
       this.explode(e.x, e.y, '#f0f6fc', 24, 180, 2)
       this.sound.bossDown()
       if (awardScore) {
-        this.score += scoreFor('boss')
-        this.addFloater(e.x, e.y, `+${scoreFor('boss')}`, '#ffd33d')
+        const bossScore = scoreForDifficulty('boss', this.difficulty)
+        this.score += bossScore
+        this.addFloater(e.x, e.y, `+${bossScore}`, '#ffd33d')
       }
       this.dropPowerUp(e.x, e.y, 'power')
       return
@@ -770,7 +778,7 @@ export class Game {
       }
     }
     if (awardScore) {
-      const s = scoreFor(e.kind)
+      const s = scoreForDifficulty(e.kind, this.difficulty)
       this.score += s
       this.addFloater(e.x, e.y - 6, `+${s}`, '#f0f6fc')
       const drop = rollPowerUp(Math.random(), e.kind)
