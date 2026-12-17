@@ -47,6 +47,8 @@ export interface EngineEvents {
   onHud: (hud: HudState) => void
   onPhase: (phase: GamePhase) => void
   onGameOver: (score: number) => void
+  /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
+  onMutedChange?: (muted: boolean) => void
 }
 
 interface Bullet {
@@ -206,12 +208,14 @@ export class Game {
   private codeTile: HTMLCanvasElement | null = null
   private codeScroll = 0
 
-  constructor(canvas: HTMLCanvasElement, events: EngineEvents) {
+  constructor(canvas: HTMLCanvasElement, events: EngineEvents, initialMuted = false) {
     this.canvas = canvas
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D context unavailable')
     this.ctx = ctx
     this.events = events
+    // AudioContext生成前でも状態だけ先に反映する（生成時のゲインにも効く）
+    this.sound.setMuted(initialMuted)
     this.initStars()
     this.buildCodeTile()
     this.bindInput()
@@ -280,6 +284,7 @@ export class Game {
   toggleMute() {
     this.sound.ensureContext()
     this.sound.setMuted(!this.sound.muted)
+    this.events.onMutedChange?.(this.sound.muted)
     this.pushHud(true)
   }
 

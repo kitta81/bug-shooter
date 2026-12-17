@@ -54,4 +54,43 @@ describe('App（シェルのスモークテスト）', () => {
     render(<App />)
     expect(screen.queryByRole('heading', { name: 'ハイスコア TOP5' })).not.toBeInTheDocument()
   })
+
+  it('ミュートにすると保存され、次回表示でも維持される', () => {
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'ミュートする' }))
+    expect(screen.getByRole('button', { name: 'サウンドをオンにする' })).toBeInTheDocument()
+    expect(localStorage.getItem('bug-shooter-muted')).toBe('true')
+    unmount()
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    expect(screen.getByRole('button', { name: 'サウンドをオンにする' })).toBeInTheDocument()
+  })
+
+  it('保存されたミュートを解除すると解除状態が保存され、次回も維持される', () => {
+    localStorage.setItem('bug-shooter-muted', 'true')
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'サウンドをオンにする' }))
+    expect(localStorage.getItem('bug-shooter-muted')).toBe('false')
+    unmount()
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    expect(screen.getByRole('button', { name: 'ミュートする' })).toBeInTheDocument()
+  })
+
+  it('Mキーでミュートを切り替えても保存される', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    fireEvent.keyDown(window, { key: 'm' })
+    expect(localStorage.getItem('bug-shooter-muted')).toBe('true')
+    expect(screen.getByRole('button', { name: 'サウンドをオンにする' })).toBeInTheDocument()
+  })
+
+  it('ミュートの保存値が不正な場合はミュートOFFで始まる', () => {
+    localStorage.setItem('bug-shooter-muted', 'yes')
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    expect(screen.getByRole('button', { name: 'ミュートする' })).toBeInTheDocument()
+  })
 })

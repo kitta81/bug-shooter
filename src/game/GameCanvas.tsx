@@ -4,22 +4,31 @@ import { Game, type EngineEvents } from './engine'
 interface Props {
   events: EngineEvents
   gameRef: React.RefObject<Game | null>
+  /** 保存されていたミュート状態（エンジンの初期状態） */
+  initialMuted: boolean
 }
 
 /** Canvas をホストし、Game エンジンの生成・破棄を担当する */
-export function GameCanvas({ events, gameRef }: Props) {
+export function GameCanvas({ events, gameRef, initialMuted }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const eventsRef = useRef(events)
   eventsRef.current = events
+  // 初期ミュートは起動時にだけ使う。値が変わってもエンジンを作り直さないよう固定する
+  const initialMutedRef = useRef(initialMuted)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const game = new Game(canvas, {
-      onHud: (h) => eventsRef.current.onHud(h),
-      onPhase: (p) => eventsRef.current.onPhase(p),
-      onGameOver: (s) => eventsRef.current.onGameOver(s),
-    })
+    const game = new Game(
+      canvas,
+      {
+        onHud: (h) => eventsRef.current.onHud(h),
+        onPhase: (p) => eventsRef.current.onPhase(p),
+        onGameOver: (s) => eventsRef.current.onGameOver(s),
+        onMutedChange: (m) => eventsRef.current.onMutedChange?.(m),
+      },
+      initialMutedRef.current,
+    )
     gameRef.current = game
     return () => {
       game.destroy()

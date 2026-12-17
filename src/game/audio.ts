@@ -12,7 +12,7 @@ export class SoundEngine {
       if (!AC) return
       this.ctx = new AC()
       this.master = this.ctx.createGain()
-      this.master.gain.value = 0.35
+      this.master.gain.value = this.muted ? 0 : 0.35
       this.master.connect(this.ctx.destination)
     }
     if (this.ctx.state === 'suspended') {
