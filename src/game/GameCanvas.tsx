@@ -13,6 +13,8 @@ export function GameCanvas({ events, gameRef, initialMuted }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const eventsRef = useRef(events)
   eventsRef.current = events
+  // 初期ミュートは起動時にだけ使う。値が変わってもエンジンを作り直さないよう固定する
+  const initialMutedRef = useRef(initialMuted)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -25,14 +27,14 @@ export function GameCanvas({ events, gameRef, initialMuted }: Props) {
         onGameOver: (s) => eventsRef.current.onGameOver(s),
         onMutedChange: (m) => eventsRef.current.onMutedChange?.(m),
       },
-      initialMuted,
+      initialMutedRef.current,
     )
     gameRef.current = game
     return () => {
       game.destroy()
       gameRef.current = null
     }
-  }, [gameRef, initialMuted])
+  }, [gameRef])
 
   return <canvas ref={canvasRef} className="game-canvas" aria-label="バグ退治シューティング ゲーム画面" />
 }
