@@ -12,6 +12,7 @@ import {
 const BEST_KEY = 'bug-shooter-best'
 const RANKING_KEY = 'bug-shooter-ranking'
 const DIFFICULTY_KEY = 'bug-shooter-difficulty'
+const MUTED_KEY = 'bug-shooter-muted'
 
 const initialHud: HudState = {
   score: 0,
@@ -50,6 +51,15 @@ function loadDifficulty(): Difficulty {
     return parseDifficulty(localStorage.getItem(DIFFICULTY_KEY))
   } catch {
     return 'normal'
+  }
+}
+
+/** ミュート状態を読み込む。'true' のときだけミュート（不正値・未保存はOFF） */
+function loadMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTED_KEY) === 'true'
+  } catch {
+    return false
   }
 }
 
@@ -106,7 +116,9 @@ function RankingList({ ranking, highlightRank = 0 }: { ranking: number[]; highli
 export default function App() {
   const gameRef = useRef<Game | null>(null)
   const [phase, setPhase] = useState<GamePhase>('ready')
-  const [hud, setHud] = useState<HudState>(initialHud)
+  // 保存されたミュート状態。HUDの初期表示とエンジンの初期状態の両方に使う
+  const [initialMuted] = useState(loadMuted)
+  const [hud, setHud] = useState<HudState>(() => ({ ...initialHud, muted: initialMuted }))
   const [finalScore, setFinalScore] = useState(0)
   const [ranking, setRanking] = useState<number[]>(loadRanking)
   const [achievedRank, setAchievedRank] = useState(0)
@@ -139,21 +151,33 @@ export default function App() {
     })
   }, [])
 
+  // ボタン・Mキーどちらの切り替えもエンジンから通知されるので、ここで保存する
+  const handleMutedChange = useCallback((muted: boolean) => {
+    try {
+      localStorage.setItem(MUTED_KEY, String(muted))
+    } catch {
+      // 保存できなくてもゲームは続行できる
+    }
+  }, [])
+
   const eventsRef = useRef({
     onHud: (h: HudState) => setHud(h),
     onPhase: (p: GamePhase) => setPhase(p),
     onGameOver: handleGameOver,
+    onMutedChange: handleMutedChange,
   })
   eventsRef.current = {
     onHud: (h: HudState) => setHud(h),
     onPhase: (p: GamePhase) => setPhase(p),
     onGameOver: handleGameOver,
+    onMutedChange: handleMutedChange,
   }
 
   const stableEvents = useRef({
     onHud: (h: HudState) => eventsRef.current.onHud(h),
     onPhase: (p: GamePhase) => eventsRef.current.onPhase(p),
     onGameOver: (s: number) => eventsRef.current.onGameOver(s),
+    onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
   const start = useCallback(() => {
@@ -180,7 +204,7 @@ export default function App() {
   return (
     <div className="page">
       <main className="stage">
-        <GameCanvas events={stableEvents} gameRef={gameRef} />
+        <GameCanvas events={stableEvents} gameRef={gameRef} initialMuted={initialMuted} />
 
         {/* HUD */}
         <div className="hud" aria-hidden={phase === 'ready'}>
