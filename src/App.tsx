@@ -119,30 +119,36 @@ type CopyState = 'idle' | 'copied' | 'failed'
 /**
  * テキストをクリップボードへコピーする。
  * Clipboard API が使えない環境（非セキュアコンテキスト等）では
- * 一時的な textarea + execCommand にフォールバックする。
+ * 一時的な textarea + execCommand で同期的にコピーする。
  */
 async function copyTextToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
+  // Clipboard API が使える場合はそれだけを試す。await 後に execCommand を
+  // 実行してもユーザー操作の同期コンテキストを失いブロックされるため、
+  // 失敗時は手動コピー用テキストの表示に委ねる
+  if (navigator.clipboard?.writeText) {
+    try {
       await navigator.clipboard.writeText(text)
       return true
+    } catch {
+      return false
     }
-  } catch {
-    // フォールバックへ進む
   }
+  // Clipboard API が無い環境では、クリックの同期コンテキストのまま
+  // execCommand を実行する（この分岐では await を挟まない）
+  const textarea = document.createElement('textarea')
   try {
-    const textarea = document.createElement('textarea')
     textarea.value = text
     textarea.setAttribute('readonly', '')
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
+    textarea.style.position = 'absolute'
+    textarea.style.left = '-9999px'
+    textarea.style.top = '0'
     document.body.appendChild(textarea)
     textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
+    return document.execCommand('copy')
   } catch {
     return false
+  } finally {
+    textarea.remove()
   }
 }
 
