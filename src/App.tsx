@@ -4,6 +4,7 @@ import type { Game, GamePhase, HudState } from './game/engine'
 import {
   DIFFICULTY_SETTINGS,
   addScoreToRanking,
+  buildScoreCopyText,
   parseDifficulty,
   parseRanking,
   type Difficulty,
@@ -113,6 +114,38 @@ function RankingList({ ranking, highlightRank = 0 }: { ranking: number[]; highli
   )
 }
 
+type CopyState = 'idle' | 'copied' | 'failed'
+
+/**
+ * テキストをクリップボードへコピーする。
+ * Clipboard API が使えない環境（非セキュアコンテキスト等）では
+ * 一時的な textarea + execCommand にフォールバックする。
+ */
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // フォールバックへ進む
+  }
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return ok
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
   const gameRef = useRef<Game | null>(null)
   const [phase, setPhase] = useState<GamePhase>('ready')
@@ -124,6 +157,12 @@ export default function App() {
   const [achievedRank, setAchievedRank] = useState(0)
   const [isNewRecord, setIsNewRecord] = useState(false)
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty)
+  // プレイした難易度とゲームオーバー時点のウェーブ（コピー用。画面上の難易度変更に影響されない）
+  const [playedDifficulty, setPlayedDifficulty] = useState<Difficulty>(loadDifficulty)
+  const [finalWave, setFinalWave] = useState(1)
+  const [copyState, setCopyState] = useState<CopyState>('idle')
+  const hudRef = useRef(hud)
+  hudRef.current = hud
 
   const changeDifficulty = useCallback((d: Difficulty) => {
     setDifficulty(d)
@@ -136,6 +175,8 @@ export default function App() {
 
   const handleGameOver = useCallback((score: number) => {
     setFinalScore(score)
+    setFinalWave(hudRef.current.wave)
+    setCopyState('idle')
     setRanking((prev) => {
       const { ranking: next, rank } = addScoreToRanking(prev, score)
       setAchievedRank(rank)
@@ -186,12 +227,27 @@ export default function App() {
     game.unlockAudio()
     setIsNewRecord(false)
     setAchievedRank(0)
+    setPlayedDifficulty(difficulty)
+    setCopyState('idle')
     game.startGame(difficulty)
   }, [difficulty])
 
   const togglePause = useCallback(() => gameRef.current?.togglePause(), [])
   const toggleMute = useCallback(() => gameRef.current?.toggleMute(), [])
   const quitToTitle = useCallback(() => gameRef.current?.quitToTitle(), [])
+
+  const scoreCopyText = buildScoreCopyText({
+    score: finalScore,
+    difficulty: playedDifficulty,
+    wave: finalWave,
+    rank: achievedRank,
+    isNewRecord,
+  })
+
+  const copyScore = useCallback(async () => {
+    const ok = await copyTextToClipboard(scoreCopyText)
+    setCopyState(ok ? 'copied' : 'failed')
+  }, [scoreCopyText])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -318,6 +374,23 @@ export default function App() {
             <p className="final-score">{finalScore.toLocaleString()}</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
+            <button type="button" className="ghost-btn" onClick={copyScore}>
+              📋 スコアをコピー
+            </button>
+            <p className="copy-feedback" aria-live="polite">
+              {copyState === 'copied' && 'コピーしました'}
+              {copyState === 'failed' && 'コピーできませんでした。下のテキストを手動でコピーしてください'}
+            </p>
+            {copyState === 'failed' && (
+              <textarea
+                className="copy-fallback"
+                readOnly
+                rows={scoreCopyText.split('\n').length}
+                value={scoreCopyText}
+                aria-label="スコア（手動コピー用）"
+                onFocus={(e) => e.target.select()}
+              />
+            )}
             <DifficultySelector difficulty={difficulty} onChange={changeDifficulty} />
             <button type="button" className="primary-btn" onClick={start}>
               🔁 リトライ

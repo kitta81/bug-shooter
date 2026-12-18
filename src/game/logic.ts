@@ -328,3 +328,36 @@ export function dasherDashVelocity(
     vy: (ndy / nlen) * speed,
   }
 }
+
+/** スコアコピー用テキストの材料 */
+export interface ScoreCopyInfo {
+  score: number
+  /** プレイした難易度（ゲームオーバー画面で変更した難易度ではない） */
+  difficulty: Difficulty
+  /** ゲームオーバー時点のウェーブ番号 */
+  wave: number
+  /** ランクインした順位（1始まり、ランク外は 0） */
+  rank?: number
+  /** 新記録かどうか */
+  isNewRecord?: boolean
+}
+
+/**
+ * ゲームオーバー画面でクリップボードにコピーするテキストを組み立てる。
+ * 不正な数値は安全側に丸める（スコアは 0 以上、ウェーブは 1 以上）。
+ */
+export function buildScoreCopyText(info: ScoreCopyInfo): string {
+  const score = Number.isFinite(info.score) ? Math.max(0, Math.floor(info.score)) : 0
+  const wave = Number.isFinite(info.wave) ? Math.max(1, Math.floor(info.wave)) : 1
+  const lines = [
+    'バグ退治シューティング',
+    `スコア: ${score.toLocaleString('ja-JP')}点`,
+    `難易度: ${DIFFICULTY_SETTINGS[info.difficulty].label}`,
+    `ウェーブ: ${wave}`,
+  ]
+  if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
+    lines.push(`ハイスコア ${info.rank}位にランクイン！`)
+  }
+  if (info.isNewRecord) lines.push('🎉 NEW RECORD!')
+  return lines.join('\n')
+}

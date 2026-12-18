@@ -8,6 +8,7 @@ import {
   addScoreToRanking,
   aegisRemainingSec,
   bossMaxHp,
+  buildScoreCopyText,
   bossMaxHpForDifficulty,
   DIFFICULTY_SETTINGS,
   bulletPattern,
@@ -337,5 +338,53 @@ describe('難易度選択（Easy / Normal / Hard）', () => {
     expect(scoreForDifficulty('drone', 'normal')).toBe(scoreFor('drone'))
     expect(scoreForDifficulty('drone', 'hard')).toBe(150)
     expect(scoreForDifficulty('boss', 'hard')).toBe(4500)
+  })
+})
+
+describe('buildScoreCopyText（スコアコピー用テキスト）', () => {
+  it('スコア・難易度・ウェーブを含む', () => {
+    expect(buildScoreCopyText({ score: 12345, difficulty: 'hard', wave: 7 })).toBe(
+      ['バグ退治シューティング', 'スコア: 12,345点', '難易度: Hard', 'ウェーブ: 7'].join('\n'),
+    )
+  })
+
+  it('難易度ラベルは Easy / Normal / Hard で出る', () => {
+    expect(buildScoreCopyText({ score: 100, difficulty: 'easy', wave: 1 })).toContain('難易度: Easy')
+    expect(buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 1 })).toContain(
+      '難易度: Normal',
+    )
+  })
+
+  it('ランクインと新記録のときだけその旨を付ける', () => {
+    const ranked = buildScoreCopyText({
+      score: 9999,
+      difficulty: 'normal',
+      wave: 5,
+      rank: 1,
+      isNewRecord: true,
+    })
+    expect(ranked).toContain('ハイスコア 1位にランクイン！')
+    expect(ranked).toContain('NEW RECORD')
+    const plain = buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, rank: 0 })
+    expect(plain).not.toContain('ランクイン')
+    expect(plain).not.toContain('NEW RECORD')
+  })
+
+  it('範囲外の順位は付けない', () => {
+    expect(buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, rank: 6 })).not.toContain(
+      'ランクイン',
+    )
+  })
+
+  it('不正な数値は安全側に丸める', () => {
+    const text = buildScoreCopyText({ score: Number.NaN, difficulty: 'normal', wave: 0 })
+    expect(text).toContain('スコア: 0点')
+    expect(text).toContain('ウェーブ: 1')
+    expect(buildScoreCopyText({ score: -50.9, difficulty: 'easy', wave: 3.9 })).toContain(
+      'スコア: 0点',
+    )
+    expect(buildScoreCopyText({ score: 1500.9, difficulty: 'easy', wave: 3.9 })).toContain(
+      'ウェーブ: 3',
+    )
   })
 })
