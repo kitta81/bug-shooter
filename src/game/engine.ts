@@ -46,7 +46,7 @@ export interface HudState {
 export interface EngineEvents {
   onHud: (hud: HudState) => void
   onPhase: (phase: GamePhase) => void
-  onGameOver: (score: number) => void
+  onGameOver: (score: number, playTimeSec: number) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
 }
@@ -814,7 +814,7 @@ export class Game {
     if (this.lives <= 0) {
       this.setPhase('gameover')
       this.sound.gameOver()
-      this.events.onGameOver(this.score)
+      this.events.onGameOver(this.score, this.elapsed)
     }
   }
 

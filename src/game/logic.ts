@@ -340,6 +340,19 @@ export interface ScoreCopyInfo {
   rank?: number
   /** 新記録かどうか */
   isNewRecord?: boolean
+  /** プレイ時間（秒）。指定したときだけコピーテキストに含める */
+  playTimeSec?: number
+}
+
+/**
+ * プレイ時間（秒）を `分:秒` 形式にする。秒は切り捨て、60分以上でも分が増える。
+ * 不正値（負数・NaN・無限大）は `0:00` に丸める。
+ */
+export function formatPlayTime(sec: number): string {
+  const total = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
 /**
@@ -355,6 +368,9 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
     `難易度: ${DIFFICULTY_SETTINGS[info.difficulty].label}`,
     `ウェーブ: ${wave}`,
   ]
+  if (info.playTimeSec !== undefined) {
+    lines.push(`プレイ時間: ${formatPlayTime(info.playTimeSec)}`)
+  }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)
   }
