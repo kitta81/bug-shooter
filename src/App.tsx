@@ -5,6 +5,7 @@ import {
   DIFFICULTY_SETTINGS,
   addScoreToRanking,
   buildScoreCopyText,
+  formatPlayTime,
   parseDifficulty,
   parseRanking,
   type Difficulty,
@@ -166,6 +167,7 @@ export default function App() {
   // プレイした難易度とゲームオーバー時点のウェーブ（コピー用。画面上の難易度変更に影響されない）
   const [playedDifficulty, setPlayedDifficulty] = useState<Difficulty>(loadDifficulty)
   const [finalWave, setFinalWave] = useState(1)
+  const [finalPlayTimeSec, setFinalPlayTimeSec] = useState(0)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const hudRef = useRef(hud)
   hudRef.current = hud
@@ -179,8 +181,9 @@ export default function App() {
     }
   }, [])
 
-  const handleGameOver = useCallback((score: number) => {
+  const handleGameOver = useCallback((score: number, playTimeSec: number) => {
     setFinalScore(score)
+    setFinalPlayTimeSec(playTimeSec)
     setFinalWave(hudRef.current.wave)
     setCopyState('idle')
     setRanking((prev) => {
@@ -223,7 +226,7 @@ export default function App() {
   const stableEvents = useRef({
     onHud: (h: HudState) => eventsRef.current.onHud(h),
     onPhase: (p: GamePhase) => eventsRef.current.onPhase(p),
-    onGameOver: (s: number) => eventsRef.current.onGameOver(s),
+    onGameOver: (s: number, t: number) => eventsRef.current.onGameOver(s, t),
     onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
@@ -246,6 +249,7 @@ export default function App() {
     score: finalScore,
     difficulty: playedDifficulty,
     wave: finalWave,
+    playTimeSec: finalPlayTimeSec,
     rank: achievedRank,
     isNewRecord,
   })
@@ -378,6 +382,7 @@ export default function App() {
             <h2 className="overlay-title gameover">本番環境、陥落…</h2>
             <p className="final-score-label">SCORE</p>
             <p className="final-score">{finalScore.toLocaleString()}</p>
+            <p className="final-play-time">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="ghost-btn" onClick={copyScore}>

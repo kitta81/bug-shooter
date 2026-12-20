@@ -370,6 +370,13 @@ body {
   color: var(--muted);
 }
 
+.final-play-time {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 15px;
+  color: var(--muted);
+}
+
 .final-score {
   margin: 0;
   font-family: ui-monospace, monospace;

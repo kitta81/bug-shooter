@@ -17,6 +17,7 @@ import {
   difficultyScale,
   effectiveFireIntervalMs,
   enemyMaxHp,
+  formatPlayTime,
   enemyMaxHpForDifficulty,
   fireIntervalMs,
   isAegisActive,
@@ -386,5 +387,25 @@ describe('buildScoreCopyText（スコアコピー用テキスト）', () => {
     expect(buildScoreCopyText({ score: 1500.9, difficulty: 'easy', wave: 3.9 })).toContain(
       'ウェーブ: 3',
     )
+  })
+})
+
+describe('formatPlayTime（プレイ時間の表示）', () => {
+  it('秒を分:秒形式にする', () => {
+    expect(formatPlayTime(0)).toBe('0:00')
+    expect(formatPlayTime(9.9)).toBe('0:09')
+    expect(formatPlayTime(83)).toBe('1:23')
+    expect(formatPlayTime(3725)).toBe('62:05')
+  })
+
+  it('不正値は0:00に丸める', () => {
+    expect(formatPlayTime(-5)).toBe('0:00')
+    expect(formatPlayTime(Number.NaN)).toBe('0:00')
+    expect(formatPlayTime(Number.POSITIVE_INFINITY)).toBe('0:00')
+  })
+
+  it('スコアコピーテキストにプレイ時間を含める', () => {
+    const text = buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, playTimeSec: 83 })
+    expect(text).toContain('プレイ時間: 1:23')
   })
 })
