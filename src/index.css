@@ -370,7 +370,7 @@ body {
   color: var(--muted);
 }
 
-.final-play-time {
+.final-stat {
   margin: 0;
   font-family: ui-monospace, monospace;
   font-size: 15px;

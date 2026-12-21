@@ -391,8 +391,8 @@ export default function App() {
             <h2 className="overlay-title gameover">本番環境、陥落…</h2>
             <p className="final-score-label">SCORE</p>
             <p className="final-score">{finalScore.toLocaleString()}</p>
-            <p className="final-play-time">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
-            <p className="final-play-time">
+            <p className="final-stat">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
+            <p className="final-stat">
               命中率 {formatHitRate(finalShots.hit, finalShots.fired)}（{finalShots.hit}/
               {finalShots.fired}発）
             </p>
