@@ -5,6 +5,7 @@ import {
   DIFFICULTY_SETTINGS,
   addScoreToRanking,
   buildScoreCopyText,
+  formatHitRate,
   formatPlayTime,
   parseDifficulty,
   parseRanking,
@@ -168,6 +169,7 @@ export default function App() {
   const [playedDifficulty, setPlayedDifficulty] = useState<Difficulty>(loadDifficulty)
   const [finalWave, setFinalWave] = useState(1)
   const [finalPlayTimeSec, setFinalPlayTimeSec] = useState(0)
+  const [finalShots, setFinalShots] = useState({ hit: 0, fired: 0 })
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const hudRef = useRef(hud)
   hudRef.current = hud
@@ -181,25 +183,29 @@ export default function App() {
     }
   }, [])
 
-  const handleGameOver = useCallback((score: number, playTimeSec: number) => {
-    setFinalScore(score)
-    setFinalPlayTimeSec(playTimeSec)
-    setFinalWave(hudRef.current.wave)
-    setCopyState('idle')
-    setRanking((prev) => {
-      const { ranking: next, rank } = addScoreToRanking(prev, score)
-      setAchievedRank(rank)
-      setIsNewRecord(rank === 1)
-      try {
-        localStorage.setItem(RANKING_KEY, JSON.stringify(next))
-        // 旧形式の最高スコアも合わせて更新する（互換用）
-        localStorage.setItem(BEST_KEY, String(next[0] ?? 0))
-      } catch {
-        // 保存できなくてもゲームは続行できる
-      }
-      return next
-    })
-  }, [])
+  const handleGameOver = useCallback(
+    (score: number, playTimeSec: number, shotsHit: number, shotsFired: number) => {
+      setFinalScore(score)
+      setFinalPlayTimeSec(playTimeSec)
+      setFinalShots({ hit: shotsHit, fired: shotsFired })
+      setFinalWave(hudRef.current.wave)
+      setCopyState('idle')
+      setRanking((prev) => {
+        const { ranking: next, rank } = addScoreToRanking(prev, score)
+        setAchievedRank(rank)
+        setIsNewRecord(rank === 1)
+        try {
+          localStorage.setItem(RANKING_KEY, JSON.stringify(next))
+          // 旧形式の最高スコアも合わせて更新する（互換用）
+          localStorage.setItem(BEST_KEY, String(next[0] ?? 0))
+        } catch {
+          // 保存できなくてもゲームは続行できる
+        }
+        return next
+      })
+    },
+    [],
+  )
 
   // ボタン・Mキーどちらの切り替えもエンジンから通知されるので、ここで保存する
   const handleMutedChange = useCallback((muted: boolean) => {
@@ -226,7 +232,8 @@ export default function App() {
   const stableEvents = useRef({
     onHud: (h: HudState) => eventsRef.current.onHud(h),
     onPhase: (p: GamePhase) => eventsRef.current.onPhase(p),
-    onGameOver: (s: number, t: number) => eventsRef.current.onGameOver(s, t),
+    onGameOver: (s: number, t: number, hit: number, fired: number) =>
+      eventsRef.current.onGameOver(s, t, hit, fired),
     onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
@@ -250,6 +257,8 @@ export default function App() {
     difficulty: playedDifficulty,
     wave: finalWave,
     playTimeSec: finalPlayTimeSec,
+    shotsHit: finalShots.hit,
+    shotsFired: finalShots.fired,
     rank: achievedRank,
     isNewRecord,
   })
@@ -383,6 +392,10 @@ export default function App() {
             <p className="final-score-label">SCORE</p>
             <p className="final-score">{finalScore.toLocaleString()}</p>
             <p className="final-play-time">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
+            <p className="final-play-time">
+              命中率 {formatHitRate(finalShots.hit, finalShots.fired)}（{finalShots.hit}/
+              {finalShots.fired}発）
+            </p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="ghost-btn" onClick={copyScore}>

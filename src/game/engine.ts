@@ -46,7 +46,7 @@ export interface HudState {
 export interface EngineEvents {
   onHud: (hud: HudState) => void
   onPhase: (phase: GamePhase) => void
-  onGameOver: (score: number, playTimeSec: number) => void
+  onGameOver: (score: number, playTimeSec: number, shotsHit: number, shotsFired: number) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
 }
@@ -166,6 +166,8 @@ export class Game {
   // ゲーム状態
   private elapsed = 0
   private score = 0
+  private shotsFired = 0
+  private shotsHit = 0
   private lives = 3
   private difficulty: Difficulty = 'normal'
   private power = 1
@@ -247,6 +249,8 @@ export class Game {
     this.difficulty = difficulty
     this.elapsed = 0
     this.score = 0
+    this.shotsFired = 0
+    this.shotsHit = 0
     this.lives = 3
     this.power = 1
     this.shield = false
@@ -517,6 +521,7 @@ export class Game {
         b.vx = Math.sin(rad) * bulletSpeed
         b.vy = -Math.cos(rad) * bulletSpeed
         b.r = 3
+        this.shotsFired += 1
       }
       this.sound.shoot()
     }
@@ -712,6 +717,7 @@ export class Game {
         if (!e.active) continue
         if (circlesCollide(b.x, b.y, b.r + 2, e.x, e.y, e.r)) {
           b.active = false
+          this.shotsHit += 1
           e.hp -= 1
           e.flash = 0.07
           if (e.hp <= 0) this.killEnemy(e)
@@ -814,7 +820,7 @@ export class Game {
     if (this.lives <= 0) {
       this.setPhase('gameover')
       this.sound.gameOver()
-      this.events.onGameOver(this.score, this.elapsed)
+      this.events.onGameOver(this.score, this.elapsed, this.shotsHit, this.shotsFired)
     }
   }
 
