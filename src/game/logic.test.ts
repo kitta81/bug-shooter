@@ -17,6 +17,7 @@ import {
   difficultyScale,
   effectiveFireIntervalMs,
   enemyMaxHp,
+  formatHitRate,
   formatPlayTime,
   enemyMaxHpForDifficulty,
   fireIntervalMs,
@@ -387,6 +388,38 @@ describe('buildScoreCopyText（スコアコピー用テキスト）', () => {
     expect(buildScoreCopyText({ score: 1500.9, difficulty: 'easy', wave: 3.9 })).toContain(
       'ウェーブ: 3',
     )
+  })
+})
+
+describe('formatHitRate（命中率の表示）', () => {
+  it('命中数÷発射数を%・小数1桁で表示する', () => {
+    expect(formatHitRate(1, 4)).toBe('25.0%')
+    expect(formatHitRate(2, 3)).toBe('66.7%')
+    expect(formatHitRate(10, 10)).toBe('100.0%')
+    expect(formatHitRate(0, 10)).toBe('0.0%')
+  })
+
+  it('発射0発では 0.0% になる', () => {
+    expect(formatHitRate(0, 0)).toBe('0.0%')
+  })
+
+  it('不正値は安全側に丸める（命中は発射以下、負数・NaNは0）', () => {
+    expect(formatHitRate(5, 4)).toBe('100.0%')
+    expect(formatHitRate(-1, 10)).toBe('0.0%')
+    expect(formatHitRate(Number.NaN, 10)).toBe('0.0%')
+    expect(formatHitRate(1, Number.NaN)).toBe('0.0%')
+    expect(formatHitRate(1.9, 4.9)).toBe('25.0%')
+  })
+
+  it('スコアコピーテキストに命中率を含める', () => {
+    const text = buildScoreCopyText({
+      score: 100,
+      difficulty: 'normal',
+      wave: 2,
+      shotsHit: 3,
+      shotsFired: 8,
+    })
+    expect(text).toContain('命中率: 37.5%（3/8発）')
   })
 })
 

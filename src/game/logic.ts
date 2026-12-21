@@ -342,6 +342,30 @@ export interface ScoreCopyInfo {
   isNewRecord?: boolean
   /** プレイ時間（秒）。指定したときだけコピーテキストに含める */
   playTimeSec?: number
+  /** 敵に命中した自機弾の数。shotsFired と両方指定したときだけコピーテキストに含める */
+  shotsHit?: number
+  /** 発射した自機弾の数。shotsHit と両方指定したときだけコピーテキストに含める */
+  shotsFired?: number
+}
+
+/** 発射数・命中数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、命中は発射以下） */
+function normalizeShotCounts(
+  shotsHit: number,
+  shotsFired: number,
+): { hit: number; fired: number } {
+  const fired = Number.isFinite(shotsFired) ? Math.max(0, Math.floor(shotsFired)) : 0
+  const hitRaw = Number.isFinite(shotsHit) ? Math.max(0, Math.floor(shotsHit)) : 0
+  return { hit: Math.min(hitRaw, fired), fired }
+}
+
+/**
+ * 命中率（命中した自機弾 ÷ 発射した自機弾）を%・小数1桁で表示する。
+ * 発射0発のときは `0.0%`。不正値は安全側に丸める。
+ */
+export function formatHitRate(shotsHit: number, shotsFired: number): string {
+  const { hit, fired } = normalizeShotCounts(shotsHit, shotsFired)
+  if (fired === 0) return '0.0%'
+  return `${((hit / fired) * 100).toFixed(1)}%`
 }
 
 /**
@@ -370,6 +394,10 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
   ]
   if (info.playTimeSec !== undefined) {
     lines.push(`プレイ時間: ${formatPlayTime(info.playTimeSec)}`)
+  }
+  if (info.shotsHit !== undefined && info.shotsFired !== undefined) {
+    const { hit, fired } = normalizeShotCounts(info.shotsHit, info.shotsFired)
+    lines.push(`命中率: ${formatHitRate(hit, fired)}（${hit}/${fired}発）`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)
