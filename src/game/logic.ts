@@ -346,6 +346,8 @@ export interface ScoreCopyInfo {
   shotsHit?: number
   /** 発射した自機弾の数。shotsHit と両方指定したときだけコピーテキストに含める */
   shotsFired?: number
+  /** 敵の撃破数。指定したときだけコピーテキストに含める */
+  kills?: number
 }
 
 /** 発射数・命中数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、命中は発射以下） */
@@ -398,6 +400,10 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
   if (info.shotsHit !== undefined && info.shotsFired !== undefined) {
     const { hit, fired } = normalizeShotCounts(info.shotsHit, info.shotsFired)
     lines.push(`命中率: ${formatHitRate(hit, fired)}（${hit}/${fired}発）`)
+  }
+  if (info.kills !== undefined) {
+    const kills = Number.isFinite(info.kills) ? Math.max(0, Math.floor(info.kills)) : 0
+    lines.push(`撃破数: ${kills.toLocaleString('ja-JP')}体`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)

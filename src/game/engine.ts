@@ -30,6 +30,8 @@ export type GamePhase = 'ready' | 'playing' | 'paused' | 'gameover'
 
 export interface HudState {
   score: number
+  /** 敵の撃破数（自機弾で倒した敵のみ。体当たりで消えた敵は含まない） */
+  kills: number
   lives: number
   power: number
   shield: boolean
@@ -46,7 +48,13 @@ export interface HudState {
 export interface EngineEvents {
   onHud: (hud: HudState) => void
   onPhase: (phase: GamePhase) => void
-  onGameOver: (score: number, playTimeSec: number, shotsHit: number, shotsFired: number) => void
+  onGameOver: (
+    score: number,
+    playTimeSec: number,
+    shotsHit: number,
+    shotsFired: number,
+    kills: number,
+  ) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
 }
@@ -168,6 +176,7 @@ export class Game {
   private score = 0
   private shotsFired = 0
   private shotsHit = 0
+  private kills = 0
   private lives = 3
   private difficulty: Difficulty = 'normal'
   private power = 1
@@ -251,6 +260,7 @@ export class Game {
     this.score = 0
     this.shotsFired = 0
     this.shotsHit = 0
+    this.kills = 0
     this.lives = 3
     this.power = 1
     this.shield = false
@@ -760,6 +770,8 @@ export class Game {
 
   private killEnemy(e: Enemy, awardScore = true) {
     e.active = false
+    // 撃破数は自機弾で倒したとき（スコア加算時）だけ数える。体当たりは含まない
+    if (awardScore) this.kills += 1
     const color = ENEMY_COLORS[e.kind]
     if (e.kind === 'boss') {
       this.bossRef = null
@@ -820,7 +832,7 @@ export class Game {
     if (this.lives <= 0) {
       this.setPhase('gameover')
       this.sound.gameOver()
-      this.events.onGameOver(this.score, this.elapsed, this.shotsHit, this.shotsFired)
+      this.events.onGameOver(this.score, this.elapsed, this.shotsHit, this.shotsFired, this.kills)
     }
   }
 
@@ -853,6 +865,7 @@ export class Game {
   private pushHud(force: boolean) {
     const hud: HudState = {
       score: this.score,
+      kills: this.kills,
       lives: Math.max(0, this.lives),
       power: this.power,
       shield: this.shield,
