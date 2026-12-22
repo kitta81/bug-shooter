@@ -20,6 +20,8 @@ describe('App（シェルのスモークテスト）', () => {
     expect(screen.queryByRole('button', { name: /ゲームスタート/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ポーズする' })).toBeInTheDocument()
     expect(screen.getByText('SCORE')).toBeInTheDocument()
+    // 敵の撃破数がHUDに表示される（開始直後は0）
+    expect(screen.getByText('撃破')).toBeInTheDocument()
   })
 
   it('保存されたランキングがタイトル画面に上位5件で表示される', () => {

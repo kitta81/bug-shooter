@@ -350,6 +350,18 @@ describe('buildScoreCopyText（スコアコピー用テキスト）', () => {
     )
   })
 
+  it('撃破数を指定したときだけ含める（不正値は0に丸める）', () => {
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, kills: 42 }),
+    ).toContain('撃破数: 42体')
+    expect(buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2 })).not.toContain(
+      '撃破数',
+    )
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, kills: -3 }),
+    ).toContain('撃破数: 0体')
+  })
+
   it('難易度ラベルは Easy / Normal / Hard で出る', () => {
     expect(buildScoreCopyText({ score: 100, difficulty: 'easy', wave: 1 })).toContain('難易度: Easy')
     expect(buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 1 })).toContain(
