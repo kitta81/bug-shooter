@@ -403,7 +403,7 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
   }
   if (info.kills !== undefined) {
     const kills = Number.isFinite(info.kills) ? Math.max(0, Math.floor(info.kills)) : 0
-    lines.push(`撃破数: ${kills}体`)
+    lines.push(`撃破数: ${kills.toLocaleString('ja-JP')}体`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)

@@ -354,6 +354,9 @@ describe('buildScoreCopyText（スコアコピー用テキスト）', () => {
     expect(
       buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, kills: 42 }),
     ).toContain('撃破数: 42体')
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, kills: 1234 }),
+    ).toContain('撃破数: 1,234体')
     expect(buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2 })).not.toContain(
       '撃破数',
     )
