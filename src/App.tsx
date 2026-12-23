@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameCanvas } from './game/GameCanvas'
 import type { Game, GamePhase, HudState } from './game/engine'
 import {
@@ -271,18 +271,33 @@ export default function App() {
   const toggleMute = useCallback(() => gameRef.current?.toggleMute(), [])
   const quitToTitle = useCallback(() => gameRef.current?.quitToTitle(), [])
 
-  const scoreCopyText = buildScoreCopyText({
-    score: finalScore,
-    difficulty: playedDifficulty,
-    wave: finalWave,
-    playTimeSec: finalPlayTimeSec,
-    shotsHit: finalShots.hit,
-    shotsFired: finalShots.fired,
-    kills: finalKills,
-    bossKills: finalBossKills,
-    rank: achievedRank,
-    isNewRecord,
-  })
+  // ゲームオーバー画面でのみ使うため、HUD更新のたびに再計算しないようメモ化する
+  const scoreCopyText = useMemo(
+    () =>
+      buildScoreCopyText({
+        score: finalScore,
+        difficulty: playedDifficulty,
+        wave: finalWave,
+        playTimeSec: finalPlayTimeSec,
+        shotsHit: finalShots.hit,
+        shotsFired: finalShots.fired,
+        kills: finalKills,
+        bossKills: finalBossKills,
+        rank: achievedRank,
+        isNewRecord,
+      }),
+    [
+      finalScore,
+      playedDifficulty,
+      finalWave,
+      finalPlayTimeSec,
+      finalShots,
+      finalKills,
+      finalBossKills,
+      achievedRank,
+      isNewRecord,
+    ],
+  )
 
   const copyScore = useCallback(async () => {
     const ok = await copyTextToClipboard(scoreCopyText)
