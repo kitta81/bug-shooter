@@ -348,6 +348,8 @@ export interface ScoreCopyInfo {
   shotsFired?: number
   /** 敵の撃破数。指定したときだけコピーテキストに含める */
   kills?: number
+  /** ボス撃破数。指定したときだけ含める */
+  bossKills?: number
 }
 
 /** 発射数・命中数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、命中は発射以下） */
@@ -404,6 +406,12 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
   if (info.kills !== undefined) {
     const kills = Number.isFinite(info.kills) ? Math.max(0, Math.floor(info.kills)) : 0
     lines.push(`撃破数: ${kills.toLocaleString('ja-JP')}体`)
+  }
+  if (info.bossKills !== undefined) {
+    const bossKills = Number.isFinite(info.bossKills)
+      ? Math.max(0, Math.floor(info.bossKills))
+      : 0
+    lines.push(`ボス撃破数: ${bossKills.toLocaleString('ja-JP')}体`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)

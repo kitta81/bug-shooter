@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameCanvas } from './game/GameCanvas'
 import type { Game, GamePhase, HudState } from './game/engine'
 import {
@@ -20,6 +20,7 @@ const MUTED_KEY = 'bug-shooter-muted'
 const initialHud: HudState = {
   score: 0,
   kills: 0,
+  bossKills: 0,
   lives: 3,
   power: 1,
   shield: false,
@@ -172,6 +173,7 @@ export default function App() {
   const [finalPlayTimeSec, setFinalPlayTimeSec] = useState(0)
   const [finalShots, setFinalShots] = useState({ hit: 0, fired: 0 })
   const [finalKills, setFinalKills] = useState(0)
+  const [finalBossKills, setFinalBossKills] = useState(0)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const hudRef = useRef(hud)
   hudRef.current = hud
@@ -192,9 +194,11 @@ export default function App() {
       shotsHit: number,
       shotsFired: number,
       kills: number,
+      bossKills: number,
     ) => {
       setFinalScore(score)
       setFinalKills(kills)
+      setFinalBossKills(bossKills)
       setFinalPlayTimeSec(playTimeSec)
       setFinalShots({ hit: shotsHit, fired: shotsFired })
       setFinalWave(hudRef.current.wave)
@@ -241,8 +245,14 @@ export default function App() {
   const stableEvents = useRef({
     onHud: (h: HudState) => eventsRef.current.onHud(h),
     onPhase: (p: GamePhase) => eventsRef.current.onPhase(p),
-    onGameOver: (s: number, t: number, hit: number, fired: number, kills: number) =>
-      eventsRef.current.onGameOver(s, t, hit, fired, kills),
+    onGameOver: (
+      s: number,
+      t: number,
+      hit: number,
+      fired: number,
+      kills: number,
+      bossKills: number,
+    ) => eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills),
     onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
@@ -261,17 +271,33 @@ export default function App() {
   const toggleMute = useCallback(() => gameRef.current?.toggleMute(), [])
   const quitToTitle = useCallback(() => gameRef.current?.quitToTitle(), [])
 
-  const scoreCopyText = buildScoreCopyText({
-    score: finalScore,
-    difficulty: playedDifficulty,
-    wave: finalWave,
-    playTimeSec: finalPlayTimeSec,
-    shotsHit: finalShots.hit,
-    shotsFired: finalShots.fired,
-    kills: finalKills,
-    rank: achievedRank,
-    isNewRecord,
-  })
+  // ゲームオーバー画面でのみ使うため、HUD更新のたびに再計算しないようメモ化する
+  const scoreCopyText = useMemo(
+    () =>
+      buildScoreCopyText({
+        score: finalScore,
+        difficulty: playedDifficulty,
+        wave: finalWave,
+        playTimeSec: finalPlayTimeSec,
+        shotsHit: finalShots.hit,
+        shotsFired: finalShots.fired,
+        kills: finalKills,
+        bossKills: finalBossKills,
+        rank: achievedRank,
+        isNewRecord,
+      }),
+    [
+      finalScore,
+      playedDifficulty,
+      finalWave,
+      finalPlayTimeSec,
+      finalShots,
+      finalKills,
+      finalBossKills,
+      achievedRank,
+      isNewRecord,
+    ],
+  )
 
   const copyScore = useCallback(async () => {
     const ok = await copyTextToClipboard(scoreCopyText)
@@ -301,6 +327,10 @@ export default function App() {
             <div className="hud-block">
               <span className="hud-label">撃破</span>
               <span className="hud-value">{hud.kills.toLocaleString()}</span>
+            </div>
+            <div className="hud-block">
+              <span className="hud-label">ボス撃破</span>
+              <span className="hud-value">{hud.bossKills.toLocaleString()}</span>
             </div>
             <div className="hud-block">
               <span className="hud-label">WAVE</span>
@@ -406,6 +436,7 @@ export default function App() {
             <p className="final-score-label">SCORE</p>
             <p className="final-score">{finalScore.toLocaleString()}</p>
             <p className="final-stat">敵の撃破数 {finalKills.toLocaleString()}体</p>
+            <p className="final-stat">ボス撃破数 {finalBossKills.toLocaleString()}体</p>
             <p className="final-stat">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
             <p className="final-stat">
               命中率 {formatHitRate(finalShots.hit, finalShots.fired)}（{finalShots.hit}/

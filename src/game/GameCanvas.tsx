@@ -24,8 +24,8 @@ export function GameCanvas({ events, gameRef, initialMuted }: Props) {
       {
         onHud: (h) => eventsRef.current.onHud(h),
         onPhase: (p) => eventsRef.current.onPhase(p),
-        onGameOver: (s, t, hit, fired, kills) =>
-          eventsRef.current.onGameOver(s, t, hit, fired, kills),
+        onGameOver: (s, t, hit, fired, kills, bossKills) =>
+          eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills),
         onMutedChange: (m) => eventsRef.current.onMutedChange?.(m),
       },
       initialMutedRef.current,
