@@ -118,6 +118,13 @@ export const DIFFICULTY_SETTINGS: Record<Difficulty, DifficultySettings> = {
 }
 
 /** 保存された難易度文字列を読み解く。不正値は normal */
+/** 保存されたプレイ回数を読み解く。不正値（未保存・負数・非数値）は0 */
+export function parsePlayCount(raw: string | null): number {
+  if (raw === null) return 0
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+}
+
 export function parseDifficulty(raw: string | null): Difficulty {
   return raw === 'easy' || raw === 'hard' ? raw : 'normal'
 }

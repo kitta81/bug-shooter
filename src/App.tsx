@@ -10,6 +10,7 @@ import {
   formatKillsByKind,
   formatPlayTime,
   parseDifficulty,
+  parsePlayCount,
   parseRanking,
   type Difficulty,
   type KillsByKind,
@@ -19,6 +20,7 @@ const BEST_KEY = 'bug-shooter-best'
 const RANKING_KEY = 'bug-shooter-ranking'
 const DIFFICULTY_KEY = 'bug-shooter-difficulty'
 const MUTED_KEY = 'bug-shooter-muted'
+const PLAY_COUNT_KEY = 'bug-shooter-play-count'
 
 const initialHud: HudState = {
   score: 0,
@@ -68,6 +70,15 @@ function loadMuted(): boolean {
     return localStorage.getItem(MUTED_KEY) === 'true'
   } catch {
     return false
+  }
+}
+
+/** プレイ回数を読み込む。不正値・未保存は0 */
+function loadPlayCount(): number {
+  try {
+    return parsePlayCount(localStorage.getItem(PLAY_COUNT_KEY))
+  } catch {
+    return 0
   }
 }
 
@@ -180,6 +191,7 @@ export default function App() {
   const [finalKillsByKind, setFinalKillsByKind] = useState<KillsByKind>(emptyKillsByKind)
   const killsByKindText = useMemo(() => formatKillsByKind(finalKillsByKind), [finalKillsByKind])
   const [copyState, setCopyState] = useState<CopyState>('idle')
+  const [playCount, setPlayCount] = useState<number>(loadPlayCount)
   const hudRef = useRef(hud)
   hudRef.current = hud
 
@@ -273,6 +285,16 @@ export default function App() {
     setAchievedRank(0)
     setPlayedDifficulty(difficulty)
     setCopyState('idle')
+    // プレイ回数は開始のたびに1増やして保存する
+    setPlayCount((prev) => {
+      const next = prev + 1
+      try {
+        localStorage.setItem(PLAY_COUNT_KEY, String(next))
+      } catch {
+        // 保存できなくてもゲームは続行できる
+      }
+      return next
+    })
     game.startGame(difficulty)
   }, [difficulty])
 
@@ -409,6 +431,7 @@ export default function App() {
               ▶ ゲームスタート
             </button>
             <RankingList ranking={ranking} />
+            <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
             <div className="howto">
               <h2>遊び方</h2>
               <ul>
@@ -456,6 +479,7 @@ export default function App() {
               命中率 {formatHitRate(finalShots.hit, finalShots.fired)}（{finalShots.hit}/
               {finalShots.fired}発）
             </p>
+            <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="ghost-btn" onClick={copyScore}>
