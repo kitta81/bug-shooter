@@ -19,7 +19,9 @@ import {
   enemyMaxHp,
   formatHitRate,
   formatPlayTime,
+  emptyKillsByKind,
   enemyMaxHpForDifficulty,
+  formatKillsByKind,
   fireIntervalMs,
   isAegisActive,
   parseDifficulty,
@@ -467,5 +469,40 @@ describe('formatPlayTime（プレイ時間の表示）', () => {
   it('スコアコピーテキストにプレイ時間を含める', () => {
     const text = buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, playTimeSec: 83 })
     expect(text).toContain('プレイ時間: 1:23')
+  })
+})
+
+describe('formatKillsByKind（敵タイプ別撃破数）', () => {
+  it('0体のタイプを除いて表示順に並べる', () => {
+    const kills = emptyKillsByKind()
+    kills.drone = 12
+    kills.mini = 3
+    kills.boss = 1
+    expect(formatKillsByKind(kills)).toBe('基本バグ 12体 / 小型バグ 3体 / ボス 1体')
+  })
+
+  it('全て0体なら空文字で、不正値は0に丸める', () => {
+    expect(formatKillsByKind(emptyKillsByKind())).toBe('')
+    expect(formatKillsByKind(null)).toBe('')
+    expect(formatKillsByKind(undefined)).toBe('')
+    expect(formatKillsByKind({ drone: -2, weaver: Number.NaN, shooter: 2.9 })).toBe(
+      'シューター 2体',
+    )
+  })
+
+  it('スコアコピーテキストに内訳を含める（全て0体なら含めない）', () => {
+    const kills = emptyKillsByKind()
+    kills.dasher = 4
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, killsByKind: kills }),
+    ).toContain('敵タイプ別撃破数: ダッシャー 4体')
+    expect(
+      buildScoreCopyText({
+        score: 100,
+        difficulty: 'normal',
+        wave: 2,
+        killsByKind: emptyKillsByKind(),
+      }),
+    ).not.toContain('敵タイプ別撃破数')
   })
 })

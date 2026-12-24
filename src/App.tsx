@@ -5,11 +5,14 @@ import {
   DIFFICULTY_SETTINGS,
   addScoreToRanking,
   buildScoreCopyText,
+  emptyKillsByKind,
   formatHitRate,
+  formatKillsByKind,
   formatPlayTime,
   parseDifficulty,
   parseRanking,
   type Difficulty,
+  type KillsByKind,
 } from './game/logic'
 
 const BEST_KEY = 'bug-shooter-best'
@@ -174,6 +177,8 @@ export default function App() {
   const [finalShots, setFinalShots] = useState({ hit: 0, fired: 0 })
   const [finalKills, setFinalKills] = useState(0)
   const [finalBossKills, setFinalBossKills] = useState(0)
+  const [finalKillsByKind, setFinalKillsByKind] = useState<KillsByKind>(emptyKillsByKind)
+  const killsByKindText = useMemo(() => formatKillsByKind(finalKillsByKind), [finalKillsByKind])
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const hudRef = useRef(hud)
   hudRef.current = hud
@@ -195,10 +200,12 @@ export default function App() {
       shotsFired: number,
       kills: number,
       bossKills: number,
+      killsByKind: KillsByKind,
     ) => {
       setFinalScore(score)
       setFinalKills(kills)
       setFinalBossKills(bossKills)
+      setFinalKillsByKind(killsByKind)
       setFinalPlayTimeSec(playTimeSec)
       setFinalShots({ hit: shotsHit, fired: shotsFired })
       setFinalWave(hudRef.current.wave)
@@ -252,7 +259,9 @@ export default function App() {
       fired: number,
       kills: number,
       bossKills: number,
-    ) => eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills),
+      killsByKind: KillsByKind,
+    ) =>
+      eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills, killsByKind),
     onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
@@ -283,6 +292,7 @@ export default function App() {
         shotsFired: finalShots.fired,
         kills: finalKills,
         bossKills: finalBossKills,
+        killsByKind: finalKillsByKind,
         rank: achievedRank,
         isNewRecord,
       }),
@@ -294,6 +304,7 @@ export default function App() {
       finalShots,
       finalKills,
       finalBossKills,
+      finalKillsByKind,
       achievedRank,
       isNewRecord,
     ],
@@ -437,6 +448,9 @@ export default function App() {
             <p className="final-score">{finalScore.toLocaleString()}</p>
             <p className="final-stat">敵の撃破数 {finalKills.toLocaleString()}体</p>
             <p className="final-stat">ボス撃破数 {finalBossKills.toLocaleString()}体</p>
+            {killsByKindText && (
+              <p className="final-stat">敵タイプ別撃破数 {killsByKindText}</p>
+            )}
             <p className="final-stat">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
             <p className="final-stat">
               命中率 {formatHitRate(finalShots.hit, finalShots.fired)}（{finalShots.hit}/

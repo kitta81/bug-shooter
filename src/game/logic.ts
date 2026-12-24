@@ -7,6 +7,49 @@ export const WORLD = {
 } as const
 
 export type EnemyKind = 'drone' | 'weaver' | 'shooter' | 'splitter' | 'dasher' | 'mini' | 'boss'
+
+/** 敵タイプの表示順 */
+export const ENEMY_KINDS: EnemyKind[] = [
+  'drone',
+  'weaver',
+  'shooter',
+  'splitter',
+  'dasher',
+  'mini',
+  'boss',
+]
+
+/** 敵タイプの表示名 */
+export const ENEMY_LABELS: Record<EnemyKind, string> = {
+  drone: '基本バグ',
+  weaver: 'ウェーバー',
+  shooter: 'シューター',
+  splitter: 'スプリッター',
+  dasher: 'ダッシャー',
+  mini: '小型バグ',
+  boss: 'ボス',
+}
+
+/** 敵タイプ別の撃破数 */
+export type KillsByKind = Record<EnemyKind, number>
+
+/** 全タイプ0体の撃破数を作る */
+export function emptyKillsByKind(): KillsByKind {
+  return { drone: 0, weaver: 0, shooter: 0, splitter: 0, dasher: 0, mini: 0, boss: 0 }
+}
+
+/**
+ * 敵タイプ別撃破数を `基本バグ 3体 / ボス 1体` 形式にする。
+ * 0体のタイプは出さず、全て0体なら空文字。不正値は0に丸める。
+ */
+export function formatKillsByKind(kills: Partial<KillsByKind> | null | undefined): string {
+  if (!kills) return ''
+  return ENEMY_KINDS.flatMap((kind) => {
+    const raw = kills[kind]
+    const count = raw !== undefined && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
+    return count > 0 ? [`${ENEMY_LABELS[kind]} ${count.toLocaleString('ja-JP')}体`] : []
+  }).join(' / ')
+}
 export type PowerUpKind = 'power' | 'shield' | 'rapid' | 'aegis'
 
 /** 円同士の当たり判定 */
@@ -350,6 +393,8 @@ export interface ScoreCopyInfo {
   kills?: number
   /** ボス撃破数。指定したときだけ含める */
   bossKills?: number
+  /** 敵タイプ別の撃破数。1体以上あるときだけ含める */
+  killsByKind?: Partial<KillsByKind>
 }
 
 /** 発射数・命中数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、命中は発射以下） */
@@ -412,6 +457,10 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
       ? Math.max(0, Math.floor(info.bossKills))
       : 0
     lines.push(`ボス撃破数: ${bossKills.toLocaleString('ja-JP')}体`)
+  }
+  if (info.killsByKind !== undefined) {
+    const breakdown = formatKillsByKind(info.killsByKind)
+    if (breakdown) lines.push(`敵タイプ別撃破数: ${breakdown}`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)
