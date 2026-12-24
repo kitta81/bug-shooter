@@ -98,3 +98,27 @@ describe('App（シェルのスモークテスト）', () => {
     expect(screen.getByRole('button', { name: 'ミュートする' })).toBeInTheDocument()
   })
 })
+
+describe('プレイ回数', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('タイトル画面に保存されたプレイ回数が表示される', () => {
+    localStorage.setItem('bug-shooter-play-count', '5')
+    render(<App />)
+    expect(screen.getByText('プレイ回数: 5回')).toBeInTheDocument()
+  })
+
+  it('ゲームを開始するとプレイ回数が増えて保存される', () => {
+    localStorage.setItem('bug-shooter-play-count', '5')
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /ゲームスタート/ }))
+    expect(localStorage.getItem('bug-shooter-play-count')).toBe('6')
+  })
+
+  it('未保存なら0回と表示される', () => {
+    render(<App />)
+    expect(screen.getByText('プレイ回数: 0回')).toBeInTheDocument()
+  })
+})

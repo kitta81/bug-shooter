@@ -25,6 +25,7 @@ import {
   fireIntervalMs,
   isAegisActive,
   parseDifficulty,
+  parsePlayCount,
   parseRanking,
   pickEnemyKind,
   rollPowerUp,
@@ -504,5 +505,21 @@ describe('formatKillsByKind（敵タイプ別撃破数）', () => {
         killsByKind: emptyKillsByKind(),
       }),
     ).not.toContain('敵タイプ別撃破数')
+  })
+})
+
+describe('parsePlayCount（プレイ回数の読み込み）', () => {
+  it('保存された回数を返す', () => {
+    expect(parsePlayCount('0')).toBe(0)
+    expect(parsePlayCount('12')).toBe(12)
+    expect(parsePlayCount('3.9')).toBe(3)
+  })
+
+  it('未保存・不正値は0', () => {
+    expect(parsePlayCount(null)).toBe(0)
+    expect(parsePlayCount('')).toBe(0)
+    expect(parsePlayCount('abc')).toBe(0)
+    expect(parsePlayCount('-5')).toBe(0)
+    expect(parsePlayCount('Infinity')).toBe(0)
   })
 })
