@@ -178,6 +178,7 @@ export default function App() {
   const [finalKills, setFinalKills] = useState(0)
   const [finalBossKills, setFinalBossKills] = useState(0)
   const [finalKillsByKind, setFinalKillsByKind] = useState<KillsByKind>(emptyKillsByKind)
+  const killsByKindText = useMemo(() => formatKillsByKind(finalKillsByKind), [finalKillsByKind])
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const hudRef = useRef(hud)
   hudRef.current = hud
@@ -447,8 +448,8 @@ export default function App() {
             <p className="final-score">{finalScore.toLocaleString()}</p>
             <p className="final-stat">敵の撃破数 {finalKills.toLocaleString()}体</p>
             <p className="final-stat">ボス撃破数 {finalBossKills.toLocaleString()}体</p>
-            {formatKillsByKind(finalKillsByKind) && (
-              <p className="final-stat">敵タイプ別撃破数 {formatKillsByKind(finalKillsByKind)}</p>
+            {killsByKindText && (
+              <p className="final-stat">敵タイプ別撃破数 {killsByKindText}</p>
             )}
             <p className="final-stat">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
             <p className="final-stat">

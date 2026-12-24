@@ -483,6 +483,8 @@ describe('formatKillsByKind（敵タイプ別撃破数）', () => {
 
   it('全て0体なら空文字で、不正値は0に丸める', () => {
     expect(formatKillsByKind(emptyKillsByKind())).toBe('')
+    expect(formatKillsByKind(null)).toBe('')
+    expect(formatKillsByKind(undefined)).toBe('')
     expect(formatKillsByKind({ drone: -2, weaver: Number.NaN, shooter: 2.9 })).toBe(
       'シューター 2体',
     )

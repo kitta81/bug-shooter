@@ -42,7 +42,8 @@ export function emptyKillsByKind(): KillsByKind {
  * 敵タイプ別撃破数を `基本バグ 3体 / ボス 1体` 形式にする。
  * 0体のタイプは出さず、全て0体なら空文字。不正値は0に丸める。
  */
-export function formatKillsByKind(kills: Partial<KillsByKind>): string {
+export function formatKillsByKind(kills: Partial<KillsByKind> | null | undefined): string {
+  if (!kills) return ''
   return ENEMY_KINDS.flatMap((kind) => {
     const raw = kills[kind]
     const count = raw !== undefined && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
