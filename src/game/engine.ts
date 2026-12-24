@@ -17,12 +17,14 @@ import {
   isAegisActive,
   pickEnemyKind,
   rollPowerUp,
+  emptyKillsByKind,
   scoreForDifficulty,
   shouldSpawnBoss,
   spawnIntervalForDifficulty,
   waveFor,
   type Difficulty,
   type EnemyKind,
+  type KillsByKind,
   type PowerUpKind,
 } from './logic'
 
@@ -57,6 +59,7 @@ export interface EngineEvents {
     shotsFired: number,
     kills: number,
     bossKills: number,
+    killsByKind: KillsByKind,
   ) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
@@ -181,6 +184,7 @@ export class Game {
   private shotsHit = 0
   private kills = 0
   private bossKills = 0
+  private killsByKind: KillsByKind = emptyKillsByKind()
   private lives = 3
   private difficulty: Difficulty = 'normal'
   private power = 1
@@ -266,6 +270,7 @@ export class Game {
     this.shotsHit = 0
     this.kills = 0
     this.bossKills = 0
+    this.killsByKind = emptyKillsByKind()
     this.lives = 3
     this.power = 1
     this.shield = false
@@ -776,7 +781,10 @@ export class Game {
   private killEnemy(e: Enemy, awardScore = true) {
     e.active = false
     // 撃破数は自機弾で倒したとき（スコア加算時）だけ数える。体当たりは含まない
-    if (awardScore) this.kills += 1
+    if (awardScore) {
+      this.kills += 1
+      this.killsByKind[e.kind] += 1
+    }
     const color = ENEMY_COLORS[e.kind]
     if (e.kind === 'boss') {
       if (awardScore) this.bossKills += 1
@@ -845,6 +853,7 @@ export class Game {
         this.shotsFired,
         this.kills,
         this.bossKills,
+        { ...this.killsByKind },
       )
     }
   }
