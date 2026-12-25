@@ -207,6 +207,15 @@ export default function App() {
   const hudRef = useRef(hud)
   hudRef.current = hud
 
+  // 最高到達ウェーブの保存は状態更新の外（useEffect）で行う
+  useEffect(() => {
+    try {
+      localStorage.setItem(BEST_WAVE_KEY, String(bestWave))
+    } catch {
+      // 保存できなくてもゲームは続行できる
+    }
+  }, [bestWave])
+
   const changeDifficulty = useCallback((d: Difficulty) => {
     setDifficulty(d)
     try {
@@ -233,16 +242,8 @@ export default function App() {
       setFinalPlayTimeSec(playTimeSec)
       setFinalShots({ hit: shotsHit, fired: shotsFired })
       setFinalWave(hudRef.current.wave)
-      // 最高到達ウェーブは下がらないよう大きい方を保存する
-      setBestWave((prev) => {
-        const next = Math.max(prev, hudRef.current.wave)
-        try {
-          localStorage.setItem(BEST_WAVE_KEY, String(next))
-        } catch {
-          // 保存できなくてもゲームは続行できる
-        }
-        return next
-      })
+      // 最高到達ウェーブは下がらないよう大きい方を残す（保存はuseEffect側）
+      setBestWave((prev) => Math.max(prev, hudRef.current.wave))
       setCopyState('idle')
       setRanking((prev) => {
         const { ranking: next, rank } = addScoreToRanking(prev, score)
