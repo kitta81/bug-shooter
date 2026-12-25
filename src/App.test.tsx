@@ -122,3 +122,26 @@ describe('プレイ回数', () => {
     expect(screen.getByText('プレイ回数: 0回')).toBeInTheDocument()
   })
 })
+
+describe('最高到達ウェーブ', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('タイトル画面に保存された最高到達ウェーブが表示される', () => {
+    localStorage.setItem('bug-shooter-best-wave', '7')
+    render(<App />)
+    expect(screen.getByText('最高到達ウェーブ: 7')).toBeInTheDocument()
+  })
+
+  it('未保存なら0と表示される', () => {
+    render(<App />)
+    expect(screen.getByText('最高到達ウェーブ: 0')).toBeInTheDocument()
+  })
+
+  it('不正な保存値は0と表示される', () => {
+    localStorage.setItem('bug-shooter-best-wave', 'abc')
+    render(<App />)
+    expect(screen.getByText('最高到達ウェーブ: 0')).toBeInTheDocument()
+  })
+})
