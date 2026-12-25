@@ -125,6 +125,11 @@ export function parsePlayCount(raw: string | null): number {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
 }
 
+/** 最高到達ウェーブの読み込み。未保存・不正値は0（プレイ回数と同じ丸め方） */
+export function parseBestWave(raw: string | null): number {
+  return parsePlayCount(raw)
+}
+
 export function parseDifficulty(raw: string | null): Difficulty {
   return raw === 'easy' || raw === 'hard' ? raw : 'normal'
 }

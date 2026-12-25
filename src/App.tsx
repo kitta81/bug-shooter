@@ -9,6 +9,7 @@ import {
   formatHitRate,
   formatKillsByKind,
   formatPlayTime,
+  parseBestWave,
   parseDifficulty,
   parsePlayCount,
   parseRanking,
@@ -21,6 +22,7 @@ const RANKING_KEY = 'bug-shooter-ranking'
 const DIFFICULTY_KEY = 'bug-shooter-difficulty'
 const MUTED_KEY = 'bug-shooter-muted'
 const PLAY_COUNT_KEY = 'bug-shooter-play-count'
+const BEST_WAVE_KEY = 'bug-shooter-best-wave'
 
 const initialHud: HudState = {
   score: 0,
@@ -77,6 +79,15 @@ function loadMuted(): boolean {
 function loadPlayCount(): number {
   try {
     return parsePlayCount(localStorage.getItem(PLAY_COUNT_KEY))
+  } catch {
+    return 0
+  }
+}
+
+/** 最高到達ウェーブを読み込む。不正値・未保存は0 */
+function loadBestWave(): number {
+  try {
+    return parseBestWave(localStorage.getItem(BEST_WAVE_KEY))
   } catch {
     return 0
   }
@@ -192,6 +203,7 @@ export default function App() {
   const killsByKindText = useMemo(() => formatKillsByKind(finalKillsByKind), [finalKillsByKind])
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [playCount, setPlayCount] = useState<number>(loadPlayCount)
+  const [bestWave, setBestWave] = useState<number>(loadBestWave)
   const hudRef = useRef(hud)
   hudRef.current = hud
 
@@ -221,6 +233,16 @@ export default function App() {
       setFinalPlayTimeSec(playTimeSec)
       setFinalShots({ hit: shotsHit, fired: shotsFired })
       setFinalWave(hudRef.current.wave)
+      // 最高到達ウェーブは下がらないよう大きい方を保存する
+      setBestWave((prev) => {
+        const next = Math.max(prev, hudRef.current.wave)
+        try {
+          localStorage.setItem(BEST_WAVE_KEY, String(next))
+        } catch {
+          // 保存できなくてもゲームは続行できる
+        }
+        return next
+      })
       setCopyState('idle')
       setRanking((prev) => {
         const { ranking: next, rank } = addScoreToRanking(prev, score)
@@ -432,6 +454,7 @@ export default function App() {
             </button>
             <RankingList ranking={ranking} />
             <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
+            <p className="final-stat">最高到達ウェーブ: {bestWave.toLocaleString()}</p>
             <div className="howto">
               <h2>遊び方</h2>
               <ul>
@@ -480,6 +503,7 @@ export default function App() {
               {finalShots.fired}発）
             </p>
             <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
+            <p className="final-stat">最高到達ウェーブ: {bestWave.toLocaleString()}</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="ghost-btn" onClick={copyScore}>
