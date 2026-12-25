@@ -24,6 +24,7 @@ import {
   formatKillsByKind,
   fireIntervalMs,
   isAegisActive,
+  parseBestWave,
   parseDifficulty,
   parsePlayCount,
   parseRanking,
@@ -521,5 +522,21 @@ describe('parsePlayCount（プレイ回数の読み込み）', () => {
     expect(parsePlayCount('abc')).toBe(0)
     expect(parsePlayCount('-5')).toBe(0)
     expect(parsePlayCount('Infinity')).toBe(0)
+  })
+})
+
+describe('parseBestWave（最高到達ウェーブの読み込み）', () => {
+  it('保存されたウェーブを返す', () => {
+    expect(parseBestWave('0')).toBe(0)
+    expect(parseBestWave('7')).toBe(7)
+    expect(parseBestWave('3.9')).toBe(3)
+  })
+
+  it('未保存・不正値は0', () => {
+    expect(parseBestWave(null)).toBe(0)
+    expect(parseBestWave('')).toBe(0)
+    expect(parseBestWave('abc')).toBe(0)
+    expect(parseBestWave('-5')).toBe(0)
+    expect(parseBestWave('Infinity')).toBe(0)
   })
 })
