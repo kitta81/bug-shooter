@@ -24,7 +24,9 @@ import {
   formatKillsByKind,
   fireIntervalMs,
   isAegisActive,
+  parseBestHitRate,
   parseBestWave,
+  updateBestHitRate,
   parseDifficulty,
   parsePlayCount,
   parseRanking,
@@ -538,5 +540,33 @@ describe('parseBestWave（最高到達ウェーブの読み込み）', () => {
     expect(parseBestWave('abc')).toBe(0)
     expect(parseBestWave('-5')).toBe(0)
     expect(parseBestWave('Infinity')).toBe(0)
+  })
+})
+
+describe('最高命中率（parseBestHitRate / updateBestHitRate）', () => {
+  it('保存された命中率（%・小数1桁）を返す', () => {
+    expect(parseBestHitRate('66.7')).toBe(66.7)
+    expect(parseBestHitRate('0')).toBe(0)
+    expect(parseBestHitRate('100')).toBe(100)
+  })
+
+  it('未保存・不正値は0、100超は100に丸める', () => {
+    expect(parseBestHitRate(null)).toBe(0)
+    expect(parseBestHitRate('abc')).toBe(0)
+    expect(parseBestHitRate('-5')).toBe(0)
+    expect(parseBestHitRate('Infinity')).toBe(0)
+    expect(parseBestHitRate('120.5')).toBe(100)
+  })
+
+  it('今回の命中率が上回れば更新し、下回れば下がらない', () => {
+    expect(updateBestHitRate(50, 2, 3)).toBe(66.7)
+    expect(updateBestHitRate(80, 1, 4)).toBe(80)
+    expect(updateBestHitRate(0, 10, 10)).toBe(100)
+  })
+
+  it('発射0発・不正値では記録を更新しない', () => {
+    expect(updateBestHitRate(50, 0, 0)).toBe(50)
+    expect(updateBestHitRate(50, Number.NaN, 10)).toBe(50)
+    expect(updateBestHitRate(Number.NaN, 1, 2)).toBe(50)
   })
 })
