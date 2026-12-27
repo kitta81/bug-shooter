@@ -4,6 +4,8 @@ import type { Game, GamePhase, HudState } from './game/engine'
 import {
   DIFFICULTY_SETTINGS,
   addScoreToRanking,
+  addTotalPlayTime,
+  parseTotalPlayTime,
   buildScoreCopyText,
   emptyKillsByKind,
   formatHitRate,
@@ -26,6 +28,7 @@ const MUTED_KEY = 'bug-shooter-muted'
 const PLAY_COUNT_KEY = 'bug-shooter-play-count'
 const BEST_WAVE_KEY = 'bug-shooter-best-wave'
 const BEST_HIT_RATE_KEY = 'bug-shooter-best-hit-rate'
+const TOTAL_PLAY_TIME_KEY = 'bug-shooter-total-play-time-sec'
 
 const initialHud: HudState = {
   score: 0,
@@ -100,6 +103,15 @@ function loadBestWave(): number {
 function loadBestHitRate(): number {
   try {
     return parseBestHitRate(localStorage.getItem(BEST_HIT_RATE_KEY))
+  } catch {
+    return 0
+  }
+}
+
+/** 総プレイ時間（秒）を読み込む。不正値・未保存は0 */
+function loadTotalPlayTime(): number {
+  try {
+    return parseTotalPlayTime(localStorage.getItem(TOTAL_PLAY_TIME_KEY))
   } catch {
     return 0
   }
@@ -217,6 +229,7 @@ export default function App() {
   const [playCount, setPlayCount] = useState<number>(loadPlayCount)
   const [bestWave, setBestWave] = useState<number>(loadBestWave)
   const [bestHitRate, setBestHitRate] = useState<number>(loadBestHitRate)
+  const [totalPlayTimeSec, setTotalPlayTimeSec] = useState<number>(loadTotalPlayTime)
   const hudRef = useRef(hud)
   hudRef.current = hud
 
@@ -237,6 +250,15 @@ export default function App() {
       // 保存できなくてもゲームは続行できる
     }
   }, [bestHitRate])
+
+  // 総プレイ時間の保存も状態更新の外（useEffect）で行う
+  useEffect(() => {
+    try {
+      localStorage.setItem(TOTAL_PLAY_TIME_KEY, String(totalPlayTimeSec))
+    } catch {
+      // 保存できなくてもゲームは続行できる
+    }
+  }, [totalPlayTimeSec])
 
   const changeDifficulty = useCallback((d: Difficulty) => {
     setDifficulty(d)
@@ -268,6 +290,8 @@ export default function App() {
       setBestWave((prev) => Math.max(prev, hudRef.current.wave))
       // 最高命中率も下がらないよう大きい方を残す（発射0発では更新しない）
       setBestHitRate((prev) => updateBestHitRate(prev, shotsHit, shotsFired))
+      // 総プレイ時間に今回分を加算する（保存はuseEffect側）
+      setTotalPlayTimeSec((prev) => addTotalPlayTime(prev, playTimeSec))
       setCopyState('idle')
       setRanking((prev) => {
         const { ranking: next, rank } = addScoreToRanking(prev, score)
@@ -481,6 +505,7 @@ export default function App() {
             <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
             <p className="final-stat">最高到達ウェーブ: {bestWave.toLocaleString()}</p>
             <p className="final-stat">最高命中率: {bestHitRate.toFixed(1)}%</p>
+            <p className="final-stat">総プレイ時間: {formatPlayTime(totalPlayTimeSec)}</p>
             <div className="howto">
               <h2>遊び方</h2>
               <ul>
@@ -531,6 +556,7 @@ export default function App() {
             <p className="final-stat">プレイ回数: {playCount.toLocaleString()}回</p>
             <p className="final-stat">最高到達ウェーブ: {bestWave.toLocaleString()}</p>
             <p className="final-stat">最高命中率: {bestHitRate.toFixed(1)}%</p>
+            <p className="final-stat">総プレイ時間: {formatPlayTime(totalPlayTimeSec)}</p>
             {isNewRecord && <p className="new-record">🎉 NEW RECORD!</p>}
             <RankingList ranking={ranking} highlightRank={achievedRank} />
             <button type="button" className="ghost-btn" onClick={copyScore}>

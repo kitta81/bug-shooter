@@ -479,8 +479,23 @@ export function updateBestHitRate(prev: number, shotsHit: number, shotsFired: nu
  * プレイ時間（秒）を `分:秒` 形式にする。秒は切り捨て、60分以上でも分が増える。
  * 不正値（負数・NaN・無限大）は `0:00` に丸める。
  */
+function normalizePlayTimeSec(sec: number): number {
+  return Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0
+}
+
+/** 保存された総プレイ時間（秒）を読み解く。未保存・不正値は0 */
+export function parseTotalPlayTime(raw: string | null): number {
+  if (raw === null) return 0
+  return normalizePlayTimeSec(Number(raw))
+}
+
+/** 総プレイ時間に今回のプレイ時間（秒）を加算する。不正値は0として扱う */
+export function addTotalPlayTime(prevSec: number, playTimeSec: number): number {
+  return normalizePlayTimeSec(prevSec) + normalizePlayTimeSec(playTimeSec)
+}
+
 export function formatPlayTime(sec: number): string {
-  const total = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0
+  const total = normalizePlayTimeSec(sec)
   const minutes = Math.floor(total / 60)
   const seconds = total % 60
   return `${minutes}:${String(seconds).padStart(2, '0')}`

@@ -6,6 +6,8 @@ import {
   RAPID_DURATION_MS,
   RAPID_INTERVAL_FACTOR,
   addScoreToRanking,
+  addTotalPlayTime,
+  parseTotalPlayTime,
   aegisRemainingSec,
   bossMaxHp,
   buildScoreCopyText,
@@ -592,5 +594,31 @@ describe('formatKillsByKindWithPercent（敵タイプ別撃破割合）', () => 
     expect(formatKillsByKindWithPercent(null)).toBe('')
     expect(formatKillsByKindWithPercent(undefined)).toBe('')
     expect(formatKillsByKindWithPercent({ drone: -2, shooter: 2.9 })).toBe('シューター 2体 (100.0%)')
+  })
+})
+
+describe('総プレイ時間（parseTotalPlayTime / addTotalPlayTime）', () => {
+  it('保存された総プレイ時間（秒）を返す', () => {
+    expect(parseTotalPlayTime('3725')).toBe(3725)
+    expect(parseTotalPlayTime('83.9')).toBe(83)
+    expect(parseTotalPlayTime('0')).toBe(0)
+  })
+
+  it('未保存・不正値は0', () => {
+    expect(parseTotalPlayTime(null)).toBe(0)
+    expect(parseTotalPlayTime('abc')).toBe(0)
+    expect(parseTotalPlayTime('-5')).toBe(0)
+    expect(parseTotalPlayTime('Infinity')).toBe(0)
+  })
+
+  it('今回のプレイ時間を加算する（秒は切り捨て）', () => {
+    expect(addTotalPlayTime(100, 83.9)).toBe(183)
+    expect(addTotalPlayTime(0, 0)).toBe(0)
+  })
+
+  it('不正値では増えず、壊れた累計は0から数える', () => {
+    expect(addTotalPlayTime(100, Number.NaN)).toBe(100)
+    expect(addTotalPlayTime(100, -5)).toBe(100)
+    expect(addTotalPlayTime(Number.NaN, 60)).toBe(60)
   })
 })

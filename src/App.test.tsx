@@ -162,3 +162,20 @@ describe('最高命中率', () => {
     expect(screen.getByText('最高命中率: 0.0%')).toBeInTheDocument()
   })
 })
+
+describe('総プレイ時間', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('タイトル画面に保存された総プレイ時間が表示される', () => {
+    localStorage.setItem('bug-shooter-total-play-time-sec', '3725')
+    render(<App />)
+    expect(screen.getByText('総プレイ時間: 62:05')).toBeInTheDocument()
+  })
+
+  it('未保存なら0:00と表示される', () => {
+    render(<App />)
+    expect(screen.getByText('総プレイ時間: 0:00')).toBeInTheDocument()
+  })
+})
