@@ -429,6 +429,29 @@ export function formatHitRate(shotsHit: number, shotsFired: number): string {
   return `${((hit / fired) * 100).toFixed(1)}%`
 }
 
+/** 命中率（%）を0〜100・小数1桁に丸める。不正値は0 */
+function normalizeHitRatePercent(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0
+  return Math.min(100, Math.round(value * 10) / 10)
+}
+
+/** 保存された最高命中率（%）を読み解く。未保存・不正値は0、100超は100 */
+export function parseBestHitRate(raw: string | null): number {
+  if (raw === null) return 0
+  return normalizeHitRatePercent(Number(raw))
+}
+
+/**
+ * 最高命中率を今回の結果で更新する。下回っても下がらず、
+ * 発射0発・不正値のゲームでは更新しない。戻り値は%・小数1桁。
+ */
+export function updateBestHitRate(prev: number, shotsHit: number, shotsFired: number): number {
+  const best = normalizeHitRatePercent(prev)
+  const { hit, fired } = normalizeShotCounts(shotsHit, shotsFired)
+  if (fired === 0) return best
+  return Math.max(best, normalizeHitRatePercent((hit / fired) * 100))
+}
+
 /**
  * プレイ時間（秒）を `分:秒` 形式にする。秒は切り捨て、60分以上でも分が増える。
  * 不正値（負数・NaN・無限大）は `0:00` に丸める。
