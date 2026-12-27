@@ -22,6 +22,7 @@ import {
   emptyKillsByKind,
   enemyMaxHpForDifficulty,
   formatKillsByKind,
+  formatKillsByKindWithPercent,
   fireIntervalMs,
   isAegisActive,
   parseBestHitRate,
@@ -568,5 +569,28 @@ describe('最高命中率（parseBestHitRate / updateBestHitRate）', () => {
     expect(updateBestHitRate(50, 0, 0)).toBe(50)
     expect(updateBestHitRate(50, Number.NaN, 10)).toBe(50)
     expect(updateBestHitRate(Number.NaN, 1, 2)).toBe(50)
+  })
+})
+
+describe('formatKillsByKindWithPercent（敵タイプ別撃破割合）', () => {
+  it('タイプごとの撃破数と全体に占める割合（小数1桁）を表示する', () => {
+    const kills = emptyKillsByKind()
+    kills.drone = 3
+    kills.boss = 1
+    expect(formatKillsByKindWithPercent(kills)).toBe('基本バグ 3体 (75.0%) / ボス 1体 (25.0%)')
+  })
+
+  it('割合は合計を分母にし、0体のタイプは出さない', () => {
+    const kills = emptyKillsByKind()
+    kills.weaver = 1
+    kills.mini = 2
+    expect(formatKillsByKindWithPercent(kills)).toBe('ウェーバー 1体 (33.3%) / 小型バグ 2体 (66.7%)')
+  })
+
+  it('全て0体なら空文字で、不正値は0に丸める', () => {
+    expect(formatKillsByKindWithPercent(emptyKillsByKind())).toBe('')
+    expect(formatKillsByKindWithPercent(null)).toBe('')
+    expect(formatKillsByKindWithPercent(undefined)).toBe('')
+    expect(formatKillsByKindWithPercent({ drone: -2, shooter: 2.9 })).toBe('シューター 2体 (100.0%)')
   })
 })

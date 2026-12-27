@@ -7,7 +7,7 @@ import {
   buildScoreCopyText,
   emptyKillsByKind,
   formatHitRate,
-  formatKillsByKind,
+  formatKillsByKindWithPercent,
   formatPlayTime,
   parseBestHitRate,
   parseBestWave,
@@ -212,7 +212,7 @@ export default function App() {
   const [finalKills, setFinalKills] = useState(0)
   const [finalBossKills, setFinalBossKills] = useState(0)
   const [finalKillsByKind, setFinalKillsByKind] = useState<KillsByKind>(emptyKillsByKind)
-  const killsByKindText = useMemo(() => formatKillsByKind(finalKillsByKind), [finalKillsByKind])
+  const killsByKindText = useMemo(() => formatKillsByKindWithPercent(finalKillsByKind), [finalKillsByKind])
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [playCount, setPlayCount] = useState<number>(loadPlayCount)
   const [bestWave, setBestWave] = useState<number>(loadBestWave)

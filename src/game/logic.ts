@@ -42,13 +42,36 @@ export function emptyKillsByKind(): KillsByKind {
  * 敵タイプ別撃破数を `基本バグ 3体 / ボス 1体` 形式にする。
  * 0体のタイプは出さず、全て0体なら空文字。不正値は0に丸める。
  */
+function normalizeKillCount(raw: number | undefined): number {
+  return raw !== undefined && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
+}
+
 export function formatKillsByKind(kills: Partial<KillsByKind> | null | undefined): string {
   if (!kills) return ''
   return ENEMY_KINDS.flatMap((kind) => {
-    const raw = kills[kind]
-    const count = raw !== undefined && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
+    const count = normalizeKillCount(kills[kind])
     return count > 0 ? [`${ENEMY_LABELS[kind]} ${count.toLocaleString('ja-JP')}体`] : []
   }).join(' / ')
+}
+
+/**
+ * 敵タイプ別撃破数を割合付きで `基本バグ 3体 (75.0%) / ボス 1体 (25.0%)` 形式にする。
+ * 割合の分母はタイプ別撃破数の合計で、小数1桁。0体のタイプは出さず、全て0体なら空文字。
+ */
+export function formatKillsByKindWithPercent(
+  kills: Partial<KillsByKind> | null | undefined,
+): string {
+  if (!kills) return ''
+  const counts = ENEMY_KINDS.map((kind) => ({ kind, count: normalizeKillCount(kills[kind]) }))
+  const total = counts.reduce((sum, { count }) => sum + count, 0)
+  if (total === 0) return ''
+  return counts
+    .filter(({ count }) => count > 0)
+    .map(
+      ({ kind, count }) =>
+        `${ENEMY_LABELS[kind]} ${count.toLocaleString('ja-JP')}体 (${((count / total) * 100).toFixed(1)}%)`,
+    )
+    .join(' / ')
 }
 export type PowerUpKind = 'power' | 'shield' | 'rapid' | 'aegis'
 
