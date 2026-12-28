@@ -11,6 +11,7 @@ import {
   formatBossKillRate,
   formatHitRate,
   formatKillsByKindWithPercent,
+  formatKillsByWave,
   formatPlayTime,
   parseBestHitRate,
   parseBestWave,
@@ -20,6 +21,7 @@ import {
   parseRanking,
   type Difficulty,
   type KillsByKind,
+  type KillsByWave,
 } from './game/logic'
 
 const BEST_KEY = 'bug-shooter-best'
@@ -227,6 +229,8 @@ export default function App() {
   const [finalBossSpawns, setFinalBossSpawns] = useState(0)
   const [finalKillsByKind, setFinalKillsByKind] = useState<KillsByKind>(emptyKillsByKind)
   const killsByKindText = useMemo(() => formatKillsByKindWithPercent(finalKillsByKind), [finalKillsByKind])
+  const [finalKillsByWave, setFinalKillsByWave] = useState<KillsByWave>({})
+  const killsByWaveText = useMemo(() => formatKillsByWave(finalKillsByWave), [finalKillsByWave])
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [playCount, setPlayCount] = useState<number>(loadPlayCount)
   const [bestWave, setBestWave] = useState<number>(loadBestWave)
@@ -281,7 +285,9 @@ export default function App() {
       bossKills: number,
       killsByKind: KillsByKind,
       bossSpawns: number,
+      killsByWave: KillsByWave,
     ) => {
+      setFinalKillsByWave(killsByWave)
       setFinalScore(score)
       setFinalKills(kills)
       setFinalBossKills(bossKills)
@@ -348,8 +354,9 @@ export default function App() {
       bossKills: number,
       killsByKind: KillsByKind,
       bossSpawns: number,
+      killsByWave: KillsByWave,
     ) =>
-      eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills, killsByKind, bossSpawns),
+      eventsRef.current.onGameOver(s, t, hit, fired, kills, bossKills, killsByKind, bossSpawns, killsByWave),
     onMutedChange: (m: boolean) => eventsRef.current.onMutedChange(m),
   }).current
 
@@ -392,6 +399,7 @@ export default function App() {
         bossKills: finalBossKills,
         bossSpawns: finalBossSpawns,
         killsByKind: finalKillsByKind,
+        killsByWave: finalKillsByWave,
         rank: achievedRank,
         isNewRecord,
       }),
@@ -405,6 +413,7 @@ export default function App() {
       finalBossKills,
       finalBossSpawns,
       finalKillsByKind,
+      finalKillsByWave,
       achievedRank,
       isNewRecord,
     ],
@@ -558,6 +567,9 @@ export default function App() {
             </p>
             {killsByKindText && (
               <p className="final-stat">敵タイプ別撃破数 {killsByKindText}</p>
+            )}
+            {killsByWaveText && (
+              <p className="final-stat">ウェーブ別撃破数 {killsByWaveText}</p>
             )}
             <p className="final-stat">プレイ時間 {formatPlayTime(finalPlayTimeSec)}</p>
             <p className="final-stat">

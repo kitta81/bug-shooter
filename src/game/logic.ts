@@ -73,6 +73,25 @@ export function formatKillsByKindWithPercent(
     )
     .join(' / ')
 }
+/** ウェーブ別の撃破数（キーはウェーブ番号、1始まり） */
+export type KillsByWave = Record<number, number>
+
+/**
+ * ウェーブ別撃破数を `ウェーブ1 3体 / ウェーブ2 5体` 形式にする。
+ * ウェーブ昇順で、0体のウェーブは出さない。全て0体・不正なキーだけなら空文字。
+ */
+export function formatKillsByWave(
+  kills: Record<number, number> | null | undefined,
+): string {
+  if (!kills) return ''
+  return Object.entries(kills)
+    .map(([wave, count]) => ({ wave: Number(wave), count: normalizeKillCount(count) }))
+    .filter(({ wave, count }) => Number.isInteger(wave) && wave >= 1 && count > 0)
+    .sort((a, b) => a.wave - b.wave)
+    .map(({ wave, count }) => `ウェーブ${wave} ${count.toLocaleString('ja-JP')}体`)
+    .join(' / ')
+}
+
 export type PowerUpKind = 'power' | 'shield' | 'rapid' | 'aegis'
 
 /** 円同士の当たり判定 */
@@ -432,6 +451,8 @@ export interface ScoreCopyInfo {
   bossSpawns?: number
   /** 敵タイプ別の撃破数。1体以上あるときだけ含める */
   killsByKind?: Partial<KillsByKind>
+  /** ウェーブ別の撃破数。1体以上あるときだけ含める */
+  killsByWave?: Record<number, number>
 }
 
 /** 発射数・命中数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、命中は発射以下） */
@@ -560,6 +581,10 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
   if (info.killsByKind !== undefined) {
     const breakdown = formatKillsByKind(info.killsByKind)
     if (breakdown) lines.push(`敵タイプ別撃破数: ${breakdown}`)
+  }
+  if (info.killsByWave !== undefined) {
+    const byWave = formatKillsByWave(info.killsByWave)
+    if (byWave) lines.push(`ウェーブ別撃破数: ${byWave}`)
   }
   if (info.rank !== undefined && info.rank >= 1 && info.rank <= MAX_RANKING) {
     lines.push(`ハイスコア ${info.rank}位にランクイン！`)

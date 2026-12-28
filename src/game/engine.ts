@@ -25,6 +25,7 @@ import {
   type Difficulty,
   type EnemyKind,
   type KillsByKind,
+  type KillsByWave,
   type PowerUpKind,
 } from './logic'
 
@@ -61,6 +62,7 @@ export interface EngineEvents {
     bossKills: number,
     killsByKind: KillsByKind,
     bossSpawns: number,
+    killsByWave: KillsByWave,
   ) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
@@ -187,6 +189,7 @@ export class Game {
   private bossKills = 0
   private bossSpawns = 0
   private killsByKind: KillsByKind = emptyKillsByKind()
+  private killsByWave: KillsByWave = {}
   private lives = 3
   private difficulty: Difficulty = 'normal'
   private power = 1
@@ -274,6 +277,7 @@ export class Game {
     this.bossKills = 0
     this.bossSpawns = 0
     this.killsByKind = emptyKillsByKind()
+    this.killsByWave = {}
     this.lives = 3
     this.power = 1
     this.shield = false
@@ -788,6 +792,8 @@ export class Game {
     if (awardScore) {
       this.kills += 1
       this.killsByKind[e.kind] += 1
+      const wave = waveFor(this.elapsed)
+      this.killsByWave[wave] = (this.killsByWave[wave] ?? 0) + 1
     }
     const color = ENEMY_COLORS[e.kind]
     if (e.kind === 'boss') {
@@ -859,6 +865,7 @@ export class Game {
         this.bossKills,
         { ...this.killsByKind },
         this.bossSpawns,
+        { ...this.killsByWave },
       )
     }
   }
