@@ -26,6 +26,7 @@ import {
   enemyMaxHpForDifficulty,
   formatKillsByKind,
   formatKillsByKindWithPercent,
+  formatKillsByWave,
   fireIntervalMs,
   isAegisActive,
   parseBestHitRate,
@@ -656,5 +657,29 @@ describe('総プレイ時間（parseTotalPlayTime / addTotalPlayTime）', () => 
     expect(addTotalPlayTime(100, Number.NaN)).toBe(100)
     expect(addTotalPlayTime(100, -5)).toBe(100)
     expect(addTotalPlayTime(Number.NaN, 60)).toBe(60)
+  })
+})
+
+describe('formatKillsByWave（ウェーブ別撃破数）', () => {
+  it('ウェーブ昇順に並べ、0体のウェーブは出さない', () => {
+    expect(formatKillsByWave({ 2: 5, 1: 3, 3: 0 })).toBe('ウェーブ1 3体 / ウェーブ2 5体')
+    expect(formatKillsByWave({ 10: 1, 2: 2 })).toBe('ウェーブ2 2体 / ウェーブ10 1体')
+  })
+
+  it('全て0体・空・不正なキーだけなら空文字で、不正値は0に丸める', () => {
+    expect(formatKillsByWave({})).toBe('')
+    expect(formatKillsByWave(null)).toBe('')
+    expect(formatKillsByWave(undefined)).toBe('')
+    expect(formatKillsByWave({ 0: 3, [-1]: 2 })).toBe('')
+    expect(formatKillsByWave({ 1: -2, 2: Number.NaN, 3: 2.9 })).toBe('ウェーブ3 2体')
+  })
+
+  it('スコアコピーテキストに内訳を含める（全て0体なら含めない）', () => {
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, killsByWave: { 1: 3, 2: 5 } }),
+    ).toContain('ウェーブ別撃破数: ウェーブ1 3体 / ウェーブ2 5体')
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, killsByWave: {} }),
+    ).not.toContain('ウェーブ別撃破数')
   })
 })
