@@ -428,6 +428,8 @@ export interface ScoreCopyInfo {
   kills?: number
   /** ボス撃破数。指定したときだけ含める */
   bossKills?: number
+  /** ボス出現数。bossKills と両方指定したときだけ撃破率を含める */
+  bossSpawns?: number
   /** 敵タイプ別の撃破数。1体以上あるときだけ含める */
   killsByKind?: Partial<KillsByKind>
 }
@@ -450,6 +452,26 @@ export function formatHitRate(shotsHit: number, shotsFired: number): string {
   const { hit, fired } = normalizeShotCounts(shotsHit, shotsFired)
   if (fired === 0) return '0.0%'
   return `${((hit / fired) * 100).toFixed(1)}%`
+}
+
+/** ボス撃破数・出現数を表示用に丸める（有限でない値・負数は0、小数は切り捨て、撃破は出現以下） */
+function normalizeBossCounts(
+  bossKills: number,
+  bossSpawns: number,
+): { kills: number; spawns: number } {
+  const spawns = Number.isFinite(bossSpawns) ? Math.max(0, Math.floor(bossSpawns)) : 0
+  const killsRaw = Number.isFinite(bossKills) ? Math.max(0, Math.floor(bossKills)) : 0
+  return { kills: Math.min(killsRaw, spawns), spawns }
+}
+
+/**
+ * ボス撃破率（撃破したボス ÷ 出現したボス）を%・小数1桁で表示する。
+ * 出現0体のときは `0.0%`。不正値は安全側に丸める。
+ */
+export function formatBossKillRate(bossKills: number, bossSpawns: number): string {
+  const { kills, spawns } = normalizeBossCounts(bossKills, bossSpawns)
+  if (spawns === 0) return '0.0%'
+  return `${((kills / spawns) * 100).toFixed(1)}%`
 }
 
 /** 命中率（%）を0〜100・小数1桁に丸める。不正値は0 */
@@ -530,6 +552,10 @@ export function buildScoreCopyText(info: ScoreCopyInfo): string {
       ? Math.max(0, Math.floor(info.bossKills))
       : 0
     lines.push(`ボス撃破数: ${bossKills.toLocaleString('ja-JP')}体`)
+  }
+  if (info.bossKills !== undefined && info.bossSpawns !== undefined) {
+    const { kills, spawns } = normalizeBossCounts(info.bossKills, info.bossSpawns)
+    lines.push(`ボス撃破率: ${formatBossKillRate(kills, spawns)}（${kills}/${spawns}体）`)
   }
   if (info.killsByKind !== undefined) {
     const breakdown = formatKillsByKind(info.killsByKind)

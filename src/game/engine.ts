@@ -60,6 +60,7 @@ export interface EngineEvents {
     kills: number,
     bossKills: number,
     killsByKind: KillsByKind,
+    bossSpawns: number,
   ) => void
   /** ミュート切り替え（ボタン・Mキー共通）の通知。保存は呼び出し側で行う */
   onMutedChange?: (muted: boolean) => void
@@ -184,6 +185,7 @@ export class Game {
   private shotsHit = 0
   private kills = 0
   private bossKills = 0
+  private bossSpawns = 0
   private killsByKind: KillsByKind = emptyKillsByKind()
   private lives = 3
   private difficulty: Difficulty = 'normal'
@@ -270,6 +272,7 @@ export class Game {
     this.shotsHit = 0
     this.kills = 0
     this.bossKills = 0
+    this.bossSpawns = 0
     this.killsByKind = emptyKillsByKind()
     this.lives = 3
     this.power = 1
@@ -416,6 +419,7 @@ export class Game {
   private spawnBoss() {
     const boss = this.spawnEnemy('boss', WORLD.width / 2, -70)
     if (boss) {
+      this.bossSpawns += 1
       this.bossRef = boss
       this.warnT = 2.2
       this.sound.bossWarning()
@@ -854,6 +858,7 @@ export class Game {
         this.kills,
         this.bossKills,
         { ...this.killsByKind },
+        this.bossSpawns,
       )
     }
   }

@@ -19,6 +19,7 @@ import {
   difficultyScale,
   effectiveFireIntervalMs,
   enemyMaxHp,
+  formatBossKillRate,
   formatHitRate,
   formatPlayTime,
   emptyKillsByKind,
@@ -456,6 +457,41 @@ describe('formatHitRate（命中率の表示）', () => {
       shotsFired: 8,
     })
     expect(text).toContain('命中率: 37.5%（3/8発）')
+  })
+})
+
+describe('formatBossKillRate（ボス撃破率の表示）', () => {
+  it('撃破数÷出現数を%・小数1桁で表示する', () => {
+    expect(formatBossKillRate(1, 4)).toBe('25.0%')
+    expect(formatBossKillRate(2, 3)).toBe('66.7%')
+    expect(formatBossKillRate(3, 3)).toBe('100.0%')
+    expect(formatBossKillRate(0, 2)).toBe('0.0%')
+  })
+
+  it('出現0体では 0.0% になる', () => {
+    expect(formatBossKillRate(0, 0)).toBe('0.0%')
+  })
+
+  it('不正値は安全側に丸める（撃破は出現以下、負数・NaNは0）', () => {
+    expect(formatBossKillRate(5, 4)).toBe('100.0%')
+    expect(formatBossKillRate(-1, 3)).toBe('0.0%')
+    expect(formatBossKillRate(Number.NaN, 3)).toBe('0.0%')
+    expect(formatBossKillRate(1, Number.NaN)).toBe('0.0%')
+    expect(formatBossKillRate(1.9, 4.9)).toBe('25.0%')
+  })
+
+  it('スコアコピーテキストに撃破率を含める（出現数未指定なら含めない）', () => {
+    const text = buildScoreCopyText({
+      score: 100,
+      difficulty: 'normal',
+      wave: 2,
+      bossKills: 2,
+      bossSpawns: 3,
+    })
+    expect(text).toContain('ボス撃破率: 66.7%（2/3体）')
+    expect(
+      buildScoreCopyText({ score: 100, difficulty: 'normal', wave: 2, bossKills: 2 }),
+    ).not.toContain('ボス撃破率')
   })
 })
 
