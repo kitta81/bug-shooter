@@ -450,12 +450,10 @@ export default function App() {
               <span className="hud-value">{hud.kills.toLocaleString()}</span>
             </div>
             <div className="hud-block">
-              <span className="hud-label">ボス撃破</span>
-              <span className="hud-value">{hud.bossKills.toLocaleString()}</span>
-            </div>
-            <div className="hud-block">
-              <span className="hud-label">ボス出現</span>
-              <span className="hud-value">{hud.bossSpawns.toLocaleString()}</span>
+              <span className="hud-label">ボス 撃破/出現</span>
+              <span className="hud-value">
+                {hud.bossKills.toLocaleString()}/{hud.bossSpawns.toLocaleString()}
+              </span>
             </div>
             <div className="hud-block">
               <span className="hud-label">WAVE</span>
