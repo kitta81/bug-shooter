@@ -37,6 +37,8 @@ export interface HudState {
   kills: number
   /** ボス撃破数（自機弾で倒したボスのみ） */
   bossKills: number
+  /** ボス出現数（出現したボスの総数） */
+  bossSpawns: number
   lives: number
   power: number
   shield: boolean
@@ -901,6 +903,7 @@ export class Game {
       score: this.score,
       kills: this.kills,
       bossKills: this.bossKills,
+      bossSpawns: this.bossSpawns,
       lives: Math.max(0, this.lives),
       power: this.power,
       shield: this.shield,

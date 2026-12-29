@@ -37,6 +37,7 @@ const initialHud: HudState = {
   score: 0,
   kills: 0,
   bossKills: 0,
+  bossSpawns: 0,
   lives: 3,
   power: 1,
   shield: false,
@@ -451,6 +452,10 @@ export default function App() {
             <div className="hud-block">
               <span className="hud-label">ボス撃破</span>
               <span className="hud-value">{hud.bossKills.toLocaleString()}</span>
+            </div>
+            <div className="hud-block">
+              <span className="hud-label">ボス出現</span>
+              <span className="hud-value">{hud.bossSpawns.toLocaleString()}</span>
             </div>
             <div className="hud-block">
               <span className="hud-label">WAVE</span>

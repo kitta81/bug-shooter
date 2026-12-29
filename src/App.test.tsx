@@ -24,6 +24,8 @@ describe('App（シェルのスモークテスト）', () => {
     expect(screen.getByText('撃破')).toBeInTheDocument()
     // ボス撃破数もHUDに表示される（開始直後は0）
     expect(screen.getByText('ボス撃破')).toBeInTheDocument()
+    // ボス出現数もHUDに表示される（開始直後は0）
+    expect(screen.getByText('ボス出現')).toBeInTheDocument()
   })
 
   it('保存されたランキングがタイトル画面に上位5件で表示される', () => {
